@@ -1,0 +1,7 @@
+{
+  "emo-ai-lab/tests/test_baselines.py": true,
+  "emo-ai-lab/tests/test_coordinates.py": true,
+  "emo-ai-lab/tests/test_primary_dynamics.py": true,
+  "emo-ai-lab/tests/test_provenance.py": true,
+  "emo-ai-lab/tests/test_state_integrity.py": true
+}

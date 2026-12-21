@@ -1,0 +1,4 @@
+# file: /app/applet/emo-ai-lab/src/emo_ai/state.py
+# hypothesis_version: 6.177.1
+
+[1.0, '+X', '+Y', '+Z', '-X', '-Y', '-Z', '0.1-audit-aligned', 'A', 'B', 'B1', 'B2', 'B3', 'C', 'E', 'EmoState', 'P', 'X', 'Y', 'Z']

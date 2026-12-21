@@ -1,0 +1,4 @@
+# file: /app/applet/emo-ai-lab-p1p4/experiments/sensitivity_analysis.py
+# hypothesis_version: 6.177.1
+
+[1e-18, 1e-15, 1e-10, 0.0001, 0.001, 0.005, 0.02, 0.05, 0.07, 0.1, 0.12, 0.15, 0.2, 0.3, 0.5, 0.55, 0.8, 0.85, 1.0, 1.5, 2.0, 3.0, 4.0, 20.0, 45.0, 60.0, 120.0, 121, 'S1', 'ST', 'alpha_down', 'alpha_up', 'bounds', 'condition_number', 'correlation', 'identifiability', 'kappa_0', 'lambda_0', 'mod_kappa', 'mod_lambda', 'n_sobol_evaluations', 'names', 'num_vars', 'observable', 'param_a', 'param_b', 'sobol_E_auc', 'sobol_max_P', 'theta_rel']

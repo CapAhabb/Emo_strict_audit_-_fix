@@ -1,0 +1,629 @@
+# Lake Command Master Design Specification - Full GitHub Version
+
+**Source:** `lake_command_master_design_specification_v0.1.docx`
+
+> This Markdown file is extracted from the formatted DOCX so GitHub can display the full master specification directly. The DOCX remains the formatted archive/source copy.
+
+![Lake Command master spec figure](assets/master_spec_v0.1/rId9_image1.png)
+
+## Document Control
+
+| Field | Value |
+| --- | --- |
+| Document title | Lake Command Master Design Specification |
+| Owner and author | Michael E. Anderson |
+| Version | 0.1 |
+| Date | July 22, 2026 |
+| Status | Living specification; concept and architecture baseline |
+| Repository | github.com/CapAhabb/Lake-Command-In-Depth |
+| Confidentiality | Private development record unless deliberately shared |
+| Copyright | Copyright © 2026 Michael E. Anderson. All Rights Reserved. |
+
+> **Purpose of this document:** This specification preserves the product vision, architecture, operational rules, module boundaries, safety constraints, and design decisions for the Lake Command product family. It is intended to become the authoritative reference for development, partner discussions, intellectual-property review, testing, and future revisions.
+
+## Contents
+
+| 1. Executive Vision | 12. Security, Privacy, and Access Control |
+| --- | --- |
+| 2. Market Category and Positioning | 13. Integration Strategy |
+| 3. Product Family | 14. Business and Packaging Model |
+| 4. Core Mission Lifecycle | 15. Product Roadmap |
+| 5. Functional Modules | 16. Validation and Testing |
+| 6. Operational and Emergency Workflow | 17. Risk Register |
+| 7. Safety-Critical Rules | 18. Intellectual-Property Capture |
+| 8. Data Provenance and Trust Model | 19. Open Decisions |
+| 9. Technical Architecture | 20. Decision Log |
+| 10. AI and Agent Architecture | Appendix A. Core Data Objects |
+| 11. User Experience and Brand System | Appendix B. Concise Positioning Statement |
+
+## 1. Executive Vision
+
+Lake Command is an intelligent marine mission platform. It is not intended to be another isolated fishing application, chart viewer, navigation tool, or emergency button. It unifies planning, active vessel operations, fishing and environmental intelligence, passive safety monitoring, incident escalation, and responder-oriented information handoff around one persistent mission record.
+
+The platform begins before departure, remains active throughout the trip, and preserves the information required to understand what occurred if the mission deviates from plan. The same mission can be viewed through different modules without requiring the user to recreate data or switch between unrelated systems.
+
+> **Category statement:** Lake Command is a Marine Mission Operating System: a shared operational layer that connects planning, navigation support, fishing intelligence, vessel awareness, safety monitoring, and incident command across a single mission lifecycle.
+
+### 1.1 Founder rationale
+
+The concept originates in practical Lake Michigan experience. Marine users currently assemble trips from fragmented tools: charting, weather, fuel and marina searches, lodging, fishing logs, float plans, text messages, and emergency devices. Those tools may each be useful, but they generally do not share one mission context. Lake Command is designed to make the mission—not the individual app—the source of truth.
+
+### 1.2 Long-term outcome
+
+- A user can plan, launch, operate, fish, log, monitor, and close a trip from one product family.
+
+- Purchased or enabled modules appear in a common module menu and inherit the active mission automatically.
+
+- Rescue monitoring can arm when the mission begins without requiring a separate emergency-app workflow.
+
+- If an incident develops, the platform creates a structured, source-aware incident record rather than forcing contacts or responders to reconstruct the trip from fragments.
+
+- Emergency-response organizations may eventually receive free, authorized access to incident views while consumer and commercial modules support the business model.
+
+## 2. Market Category and Positioning
+
+The recreational and professional marine market is crowded with strong point solutions. Lake Command should not compete by claiming to be a better chartplotter, a better weather app, or a better panic button. Its differentiation is orchestration: one mission record, one lifecycle, one trust model, and specialized modules that cooperate.
+
+| Existing pattern | Lake Command position |
+| --- | --- |
+| Multiple disconnected apps | One shared mission used by all enabled modules |
+| Navigation data ends at the display | Navigation and vessel context inform planning, logging, safety, and incident review |
+| Float plans are static or informal | Float plan becomes a live operational baseline for route, timing, check-ins, and deviation analysis |
+| Emergency information assembled after the fact | Incident package is generated from mission data already collected before and during the trip |
+| Safety is a separate user action | Safety monitoring is integrated into mission start and state progression |
+| Predictions appear as facts | Measured, entered, computed, and inferred values are visibly separated with timestamps and confidence |
+
+### 2.1 Primary user segments
+
+- Recreational boaters and anglers.
+
+- Charter captains, guides, and tournament crews.
+
+- Sailing, paddling, dive, and offshore recreation users.
+
+- Marinas, clubs, rental operators, and fleet managers.
+
+- Research, environmental-monitoring, and commercial operators.
+
+- Emergency contacts and, in future authorized programs, search-and-rescue and public-safety organizations.
+
+### 2.2 Must-have threshold
+
+Lake Command becomes a must-have only when it earns routine trust. The platform must save planning time, reduce operational confusion, preserve information automatically, improve fishing or mission decisions, and provide meaningful safety value without creating false confidence. Reliability and integration—not feature count—will determine whether it occupies a durable place in the market.
+
+## 3. Product Family
+
+Lake Command is the parent platform and shared design language. Individual products are modules, not unrelated applications. A user may purchase one module, a bundle, or a broader plan, but the interface should make every product feel familiar and interoperable.
+
+| Product / module | Primary purpose | Shared mission role |
+| --- | --- | --- |
+| Lake Command Core | Identity, vessel profile, mission record, module access, synchronization, audit trail | Owns the common mission and shared platform services |
+| Lake Planner AI | Route planning, fuel, provisioning, marina and shopping stops, weather windows, lodging and timing | Creates and prepares the mission |
+| Lake Command In Depth | Bathymetry, fisheries intelligence, environmental patterns, catch logs, overlays and recommendations | Supports active fishing and environmental decisions |
+| Rescue Me / Rescue AI | Passive mission monitoring, check-ins, deviation detection, escalation policy and incident generation | Maintains the safety state of the mission |
+| Incident Command Console | Read-only incident timeline, last verified state, drift estimates, contacts, mission plan and handoff package | Presents the incident to authorized contacts and responders |
+| Fleet / Enterprise | Multiple vessels, operators, permissions, policy, reporting and operational oversight | Extends the mission model across an organization |
+| Marketplace / Integrations | Optional data feeds, hardware connections, analytics, reports and partner modules | Adds capabilities without fragmenting the user experience |
+
+### 3.1 Common module access
+
+The primary product-family control should appear consistently as “Lake Command ▼” or “Modules ▼.” The menu displays the active mission, installed modules, available upgrades, account settings, downloads, and system status. Switching modules changes the workspace but not the active mission.
+
+> **Brand continuity rule:** Every Lake Command product must visibly belong to the same family. Shared bezel language, navigation patterns, controls, status colors, typography, terminology, and mission context are core product requirements—not decorative preferences.
+
+## 4. Core Mission Lifecycle
+
+The mission is the central object of the platform. Route, float plan, fishing activity, telemetry, weather context, alerts, contacts, observations, and incident records all belong to the mission. Modules read and write through the shared mission rather than maintaining disconnected copies.
+
+| Lifecycle stage | Purpose | Representative actions |
+| --- | --- | --- |
+| Draft | Create intent and basic trip details | Name mission; select vessel; add crew; choose purpose |
+| Planned | Complete route and logistics | Fuel, shopping, marinas, lodging, weather windows, route corridor |
+| Armed | Prepare monitoring without declaring departure | Validate contacts; cache maps; test device health; set check-ins |
+| Active / Normal | Operate the mission | GPS heartbeat, logs, navigation support, environmental intelligence |
+| Watch | Detect a condition requiring attention | Missed data, delayed check-in, route deviation, low battery/network concern |
+| Warning | Require confirmation or corrective action | User prompts, alternate contact method, visible escalation timer |
+| Emergency Pending | Prepare incident data while awaiting final confirmation | Freeze last verified state; generate briefing; update drift estimate |
+| Incident Open | Share an authorized incident view | Contact briefing, read-only web portal, timeline, responder package |
+| Resolved / Closed | Record outcome and lessons | Close incident, preserve audit trail, user debrief, model review |
+
+### 4.1 Start Mission behavior
+
+Selecting Start Mission should transition the planned mission into an active state and start the configured platform services as one coordinated action. The user should not need to remember separate safety steps.
+
+- GPS and telemetry heartbeat.
+
+- Float-plan activation and route-corridor tracking.
+
+- Weather and environmental watch.
+
+- Battery, connectivity, and device-health monitoring.
+
+- Check-in timer and user status prompts.
+
+- Rescue monitoring according to the selected policy.
+
+- Mission audit log and time-stamped event stream.
+
+## 5. Functional Modules
+
+### 5.1 Lake Planner AI
+
+Lake Planner AI converts trip intent into a structured mission. It should support route planning and practical travel needs before the vessel leaves the dock.
+
+- Departure, destination, launch and return targets.
+
+- Route segments, waypoints, alternate routes, and safe-harbor options.
+
+- Fuel range, planned fuel stops, marina services, and operating-hour awareness.
+
+- Provisioning and shopping stops.
+
+- Overnight accommodations and shoreside logistics.
+
+- Weather-window comparison and departure-time recommendations.
+
+- Crew, vessel, communication, medical, and emergency-contact information.
+
+- Mission risk review and incomplete-information warnings.
+
+### 5.2 Lake Command In Depth
+
+Lake Command In Depth is the environmental and fisheries intelligence workspace. It began as a Lake Michigan salmonid decision-support system and should retain that depth while operating within the broader mission platform.
+
+- Bathymetry-aware mapping and environmental overlays.
+
+- Water temperature, weather, wind, waves, currents, clarity, oxygen and related environmental context when available.
+
+- Historical catch, bait, species, season, location, depth and outcome memory.
+
+- Pattern detection and explainable recommendations.
+
+- Catch logging, waypoints, photographs, notes and mission outcomes.
+
+- Confidence, missing-data notices and source provenance on every recommendation.
+
+- Learning across missions without obscuring the difference between observed facts and model inference.
+
+### 5.3 Rescue Me / Rescue AI
+
+Rescue Me is the mission safety layer. It is a client experience backed by a persistent server-side mission session. It must not depend on a temporary web server running on each user device.
+
+- Manual SOS and distress-state entry.
+
+- Scheduled and context-aware check-ins.
+
+- Heartbeat loss, device-health concern, severe route deviation, stopped movement, or contact-request escalation.
+
+- User confirmation prompts before escalation when circumstances permit.
+
+- Policy-based contact notification and incident-link creation.
+
+- Versioned drift forecasting and search-area estimation using clearly identified inputs.
+
+- Complete timeline and responder-ready mission package.
+
+### 5.4 Incident Command Console
+
+The Incident Command Console is an authorized, read-only operational view for emergency contacts and future responder programs. It should prioritize clarity, verification status, time, location, and actionability over decorative data density.
+
+- Mission identity, vessel, crew and emergency-contact summary.
+
+- Last verified position, time, heading, speed and device status.
+
+- Planned route and actual track.
+
+- Environmental conditions and source timestamps.
+
+- Predicted drift corridor with model version, assumptions and confidence.
+
+- Communication attempts and user-response timeline.
+
+- Attachments, vessel photos, registration, safety equipment, radio call sign and relevant notes.
+
+- Exportable briefing suitable for an emergency call or agency handoff.
+
+### 5.5 Current interface references
+
+![Lake Command master spec figure](assets/master_spec_v0.1/rId14_image2.png)
+
+Figure 1. Lake Command operational intelligence interface reference.
+
+![Lake Command master spec figure](assets/master_spec_v0.1/rId15_image3.png)
+
+Figure 2. Rescue Me Incident Command Console interface reference.
+
+## 6. Operational and Emergency Workflow
+
+### 6.1 Normal mission flow
+
+1. The user creates a mission in Lake Planner AI or Lake Command Core.
+
+1. The platform validates required mission, vessel, crew, contact, route, and device information.
+
+1. The user selects Start Mission.
+
+1. The backend creates or activates the persistent mission session and monitoring policy.
+
+1. The device sends GPS heartbeat, user status, battery, network and available sensor snapshots.
+
+1. Lake Command In Depth and other modules operate against the same mission.
+
+1. The user returns and closes the mission, or the platform requests closure confirmation.
+
+### 6.2 Escalation flow
+
+1. A trigger occurs: manual SOS, missed check-in, heartbeat timeout, severe deviation, suspicious inactivity, or emergency-contact escalation.
+
+1. The server-authoritative state machine evaluates policy, data quality, current conditions, and recent user activity.
+
+1. The platform attempts to reach the user through configured methods and presents a clear confirmation action.
+
+1. If the user does not respond, the system prepares the incident record and contact briefing.
+
+1. Authorized emergency contacts receive the configured alert and a read-only, expiring incident link.
+
+1. Contacts can review the mission, last verified state, communication attempts, and estimated drift while attempting independent contact or calling authorities.
+
+1. Official emergency-service escalation remains controlled by jurisdiction, agreements, settings, and production authorization. It is not active during development.
+
+1. The incident remains versioned and auditable until resolved.
+
+> **Critical distinction:** The system may detect, estimate, prepare, and brief. It must not represent an estimate as a fact, and it must not contact public emergency authorities during the build phases. Live outreach is enabled only through an explicitly authorized production or controlled-demo pathway.
+
+## 7. Safety-Critical Rules
+
+| Rule | Required behavior |
+| --- | --- |
+| No fabricated operational data | Never invent emergency telemetry, weather, position, vessel state, contact status, or incident facts. |
+| Unavailable means unavailable | Show Not connected, Source missing, Unavailable, or Last verified at [time] instead of filling gaps. |
+| Simulation isolation | Demo and simulation data must be visibly labeled and technically separated from live missions. |
+| No live emergency outreach during build | Calls, SMS, email or agency notifications remain disabled except for a deliberately configured controlled demo. |
+| Conservative failure | The system exposes uncertainty and degradation rather than pretending the mission is healthy. |
+| Fact versus estimate | Measured and user-entered facts must be visually distinguished from computed and inferred values. |
+| Human-readable audit trail | Every state change, communication attempt, forecast, override, and access event is time-stamped. |
+| Responder role clarity | Lake Command supports information preparation and handoff; it does not claim to replace trained emergency responders. |
+
+## 8. Data Provenance and Trust Model
+
+Trust requires every operational value to carry enough metadata for a user, contact, developer, or responder to determine where it came from and how much weight it deserves.
+
+| Classification | Meaning | Display requirement |
+| --- | --- | --- |
+| Measured | Directly reported by a device or connected sensor | Source device, timestamp, quality/accuracy and connection state |
+| Provider feed | Received from an external weather, chart, marina or environmental service | Provider name, timestamp, coverage and stale-data warning |
+| User-entered | Entered by the user, captain, crew or authorized operator | Author, entry time and last modification |
+| Computed | Deterministic output calculated from known inputs | Input set, method/version and calculation time |
+| Inferred / predicted | Model-based estimate, classification or forecast | Model version, confidence, assumptions and uncertainty |
+| Unavailable | Required information is absent, stale, disconnected or invalid | Explicit unavailable state; no substitute value |
+
+### 8.1 Versioned drift forecasts
+
+Each drift or search-area forecast is immutable once published. New environmental inputs create a new forecast version rather than silently replacing the prior result. The incident timeline should show how the predicted area changed, why it changed, and which version is current.
+
+### 8.2 Confidence is not decoration
+
+Confidence must be meaningful and calibrated. The UI should avoid false precision. A high confidence indicator cannot compensate for missing or stale inputs, and the system should state why confidence is limited.
+
+## 9. Technical Architecture
+
+### 9.1 Architectural principle
+
+> **Server-authoritative mission state:** The phone, tablet, chartplotter, or browser is a client. The persistent mission session, escalation clock, event log, route corridor, last-known state, drift forecast versions, and contact-view authorization live on the backend.
+
+| Layer | Responsibilities |
+| --- | --- |
+| Client device | Mission controls; GPS heartbeat; user status; battery/network/device health; sensor snapshots; cached mission data; offline queue; local prompts |
+| API gateway | Authentication, validation, rate limits, request routing and partner boundaries |
+| Mission service | Mission record, route corridor, participants, vessel, lifecycle state and policy |
+| Event stream / append-only telemetry | Immutable telemetry and event history used for replay, audit and reconstruction |
+| State-machine service | Server-authoritative transitions, timers, acknowledgements, overrides and escalation |
+| Environmental intelligence | Weather, water, bathymetry, fisheries and route-context processing |
+| Drift forecast worker | Versioned forecasts using verified inputs and documented assumptions |
+| Notification gateway | Gated communication channels, dry-run mode, production authorization and delivery receipts |
+| Incident portal | Read-only expiring share token, authorized viewer, incident timeline and exports |
+| Integration adapters | Chartplotter, AIS, NMEA, weather, mapping, marina, lodging and partner services |
+| Observability and audit | Health metrics, traces, security logs, replay tests and incident review |
+
+### 9.2 Event-driven design
+
+The backend should process events such as MissionStarted, PositionReceived, CheckInDue, CheckInMissed, RouteDeviationDetected, DeviceHealthDegraded, UserConfirmedSafe, ContactEscalationRequested, IncidentOpened, ForecastPublished, and IncidentResolved. Services react to events without allowing client screens to become the source of truth.
+
+### 9.3 Offline and degraded operation
+
+- Cache the active mission, route, contacts, vessel profile, relevant charts and user instructions before departure.
+
+- Queue telemetry locally when disconnected and preserve original timestamps.
+
+- Show the user exactly when the backend last received a heartbeat.
+
+- Do not imply server monitoring is active when the device cannot communicate.
+
+- Use device-local alarms or prompts where safe and technically feasible, while keeping server state distinct.
+
+- Reconcile events deterministically after connectivity returns.
+
+### 9.4 Architecture decision records
+
+Major choices should be recorded as Architecture Decision Records (ADRs), including the problem, decision, alternatives, safety impact, migration cost, and date. The living specification states the product intent; ADRs preserve implementation reasoning.
+
+## 10. AI and Agent Architecture
+
+AI should provide explainable decision support, not opaque authority. Recommendations must expose observations, missing information, reasoning, confidence and operational implications. The system should be useful when AI is unavailable and should never allow a language model to fabricate safety-critical state.
+
+### 10.1 Reasoning loop
+
+> **Operational intelligence loop:** Observe → Validate → Reason → Detect Patterns → Predict → Recommend → Learn
+
+### 10.2 Agent roles
+
+| Role | Primary responsibility |
+| --- | --- |
+| Codex / Overwatch / Chief Engineer | Repository structure, task routing, interfaces, tests, debugging, refactors, release and deployment discipline |
+| Mission Commander | Coordinates mission state, priorities, module requests and user-facing summary |
+| Fisheries Biologist | Species life cycle, seasonal behavior, prey relationships and biological constraints |
+| Environmental Intelligence Analyst | Weather, water, currents, temperature, clarity, oxygen and environmental pattern synthesis |
+| Data Scientist | Data quality, feature engineering, models, validation, confidence and performance monitoring |
+| Cartographer / Mapping Agent | Layers, routes, contours, spatial analysis, map rendering and geospatial consistency |
+| Historical Memory | Mission outcomes, patterns, provenance, retrieval and long-term learning |
+| Fleet Operations | Vessel status, logistics, range, fuel, schedules and enterprise oversight |
+| Communications Officer | User prompts, contact briefing, reports, structured summaries and channel policy |
+
+### 10.3 AI output contract
+
+- Environmental Summary.
+
+- Key Observations.
+
+- Detected Patterns.
+
+- Predicted Behavior or Condition.
+
+- Operational Recommendation.
+
+- Confidence and limitations.
+
+- Missing or stale information.
+
+- Sources and timestamps.
+
+## 11. User Experience and Brand System
+
+The interface should feel like marine equipment: durable, readable, direct, and familiar across modules. The existing dark instrument-panel visual language, orange highlights, bezel treatment, gauges, maps and command controls establish the family identity.
+
+| UX principle | Application |
+| --- | --- |
+| Mission always visible | Show mission name, lifecycle state, vessel, connection status and last update in persistent chrome. |
+| Common controls | Module selector, status indicators, alerts and emergency controls remain in predictable locations. |
+| Progressive complexity | Basic users see essential actions; advanced operators can expand overlays, models and diagnostics. |
+| Safety hierarchy | Emergency and degraded-state information overrides decorative content and uses unmistakable language. |
+| Data honesty | Unavailable, stale, estimated and simulated values have unique visible states. |
+| Glance readability | Critical information remains legible in motion, sun, low light, spray, gloves and time pressure. |
+| Family resemblance | Planner, In Depth, Rescue Me and future modules share controls and layout DNA without becoming identical screens. |
+
+### 11.1 Module menu
+
+A representative menu may include Mission, Planner AI, Lake Command In Depth, Fish Intelligence, Navigation, Vessel Dashboard, Logbook, Rescue Me, Weather, Reports, Fleet, Marketplace, Downloads, Account and Settings. Items should reflect entitlement and availability rather than showing nonfunctional controls as if active.
+
+## 12. Security, Privacy, and Access Control
+
+- Role-based access for owner, captain, crew, emergency contact, fleet operator, partner and responder.
+
+- Read-only, expiring, revocable share tokens for incident links.
+
+- Minimum necessary information in emergency-contact and responder views.
+
+- Encryption in transit and at rest for mission, identity, contact and location data.
+
+- Explicit user consent and policy for continuous location monitoring.
+
+- Immutable audit events for access, export, notification, override and incident-state changes.
+
+- Separation of development, simulation, controlled demo and production environments.
+
+- No partner receives unrestricted mission data merely because its service is integrated.
+
+- Retention and deletion controls appropriate to ordinary trips, incidents, enterprise records and legal obligations.
+
+### 12.1 Emergency access design
+
+Emergency access must be fast without becoming permanent surveillance. An incident link should expose only the specific mission and only for the authorized period. The system should show who accessed the record, when, and what was exported.
+
+## 13. Integration Strategy
+
+Lake Command should complement established marine-electronics ecosystems. The strategic message to chartplotter and hardware companies is that Lake Command increases the operational value of their equipment by connecting it to a larger mission lifecycle rather than attempting to replace the display.
+
+| Integration category | Examples of value |
+| --- | --- |
+| Chartplotter / MFD | Route exchange, waypoints, vessel data, mission status and selected incident information |
+| Mapping / chart data | Authoritative geometry, depth contours, hazards, shoreline and marina context |
+| NMEA / vessel network | Position, heading, speed, fuel, engine, wind and available sensor state |
+| AIS / satellite / beacon | Identity, position and independent safety signal where authorized |
+| Weather / water providers | Forecast, observation, waves, wind, current and water conditions |
+| Marina / fuel / lodging / shopping | Operational stops, availability, hours, route impact and mission logistics |
+| Emergency organizations | Controlled pilots, shared terminology, responder feedback and future free incident access |
+
+### 13.1 Partner posture
+
+Initial correspondence should request a strategic and technical discussion, not demand funding. The proposal is that Lake Command can make partner hardware and data more useful inside a continuous mission workflow. Technical access, developer guidance, pilot support, data agreements, co-development, licensing or investment can follow only after alignment is established.
+
+## 14. Business and Packaging Model
+
+The product family should support modular adoption. A user who begins with Lake Planner AI should recognize the same system when adding Lake Command In Depth or Rescue Me. Bundling should reward broader adoption without making core safety behavior dependent on confusing purchase states.
+
+| Offering | Conceptual value |
+| --- | --- |
+| Lake Command Core | Mission record, vessel and crew profiles, basic planning, logs and module framework |
+| Planner plan | Advanced logistics, weather-window planning, route alternatives and service stops |
+| In Depth plan | Fisheries and environmental intelligence, advanced overlays and learning |
+| Rescue Me plan | Passive monitoring, configurable check-ins, incident portal and contact briefing |
+| Integrated bundle | Full mission lifecycle with all consumer modules |
+| Charter / Pro | Multiple crew profiles, reports, client trips, vessel history and professional workflows |
+| Fleet / Enterprise | Multi-vessel policy, administration, analytics and integrations |
+| OEM / partner licensing | Embedded or co-branded mission capabilities for hardware and data partners |
+| Emergency-agency access | Future authorized incident-view access at no charge to the responding organization |
+
+> **Packaging principle:** The customer purchases capabilities, but the platform remains one coherent system. Safety status and entitlement must be explicit so a user is never misled about what is active.
+
+## 15. Product Roadmap
+
+| Phase | Objective | Exit criteria |
+| --- | --- | --- |
+| 0. Foundation | Preserve vision, architecture, terminology and hard constraints | Living specification, ADR process, repository structure and product-family design rules |
+| 1. Mission Core | Create persistent mission lifecycle and module shell | Create/start/pause/close mission; shared state; event log; offline queue; module menu |
+| 2. Planner AI | Plan route, logistics, crew, vessel and float plan | Complete mission plan with source-aware route and service information |
+| 3. In Depth | Integrate real environmental and fisheries data | No unlabeled placeholders; explainable recommendations; catch and mission memory |
+| 4. Rescue Dry-Run | Build detection, state machine, incident packet and portal without real outreach | Replayable telemetry tests; disabled outbound gateway; explicit dry-run status |
+| 5. Controlled Demo | Conduct an authorized real-world demonstration with designated participants | Written plan, test contacts, safety observers, rollback and post-demo review |
+| 6. Partner Integration | Connect selected chartplotter, mapping, weather or vessel-data partners | Supported contracts, authentication, quality monitoring and partner test results |
+| 7. Agency Pilot | Validate responder workflow with approved organizations | Documented feedback, authority boundaries, terminology and access controls |
+| 8. Commercial Scale | Launch modular plans, fleet features and partner distribution | Reliability, security, support, retention and business metrics |
+
+## 16. Validation and Testing
+
+### 16.1 Core testing strategy
+
+- Telemetry replay tests using recorded or explicitly simulated event streams.
+
+- Deterministic state-machine tests for every trigger, timeout, acknowledgement, override and recovery path.
+
+- Provider outage and stale-data testing.
+
+- Offline, delayed, duplicated and out-of-order event testing.
+
+- Drift-model version and input traceability tests.
+
+- Access-token expiration, revocation and least-privilege tests.
+
+- Notification-gateway hard lock in development and dry-run environments.
+
+- Usability tests in bright light, low light, poor connectivity, motion, gloves and high-stress scenarios.
+
+- Post-mission and post-incident review that compares predicted state with verified outcome.
+
+### 16.2 Controlled-demo requirements
+
+| Requirement | Minimum condition |
+| --- | --- |
+| Authorization | Named owner, participants, contacts and any agencies are informed and approve their role |
+| Environment | Dedicated demo configuration separated from production and development |
+| Labels | All screens and messages identify the exercise as a controlled demonstration |
+| Fallback | Independent communications and safety plan exist outside Lake Command |
+| Stop authority | A designated person can terminate the demo immediately |
+| Evidence | Logs, timelines, results and failures are preserved for review |
+
+## 17. Risk Register
+
+| Risk | Potential impact | Primary mitigation |
+| --- | --- | --- |
+| False confidence | User assumes monitoring or rescue capability is active when it is not | Persistent status, capability checks, explicit unavailable and degraded states |
+| Bad or stale provider data | Unsafe planning or inaccurate incident estimate | Provenance, timestamps, quality checks, provider redundancy where justified |
+| Connectivity loss | Backend cannot monitor current state | Local queue, clear last-contact time, offline warnings and independent safety equipment |
+| Prediction error | Drift/search area misdirects attention | Versioned forecasts, assumptions, confidence, multiple-model review and human interpretation |
+| Over-complex UI | User misses important information | Progressive disclosure, safety hierarchy and field testing |
+| Premature live outreach | False alarms, legal exposure, damaged agency trust | Hard-disabled gateway until controlled authorization |
+| Privacy misuse | Location and mission data exposed or retained improperly | Least privilege, expiring tokens, audit, consent and retention controls |
+| Vendor lockout | Critical capability depends on one provider | Adapter boundaries, exportable mission format and contractual review |
+| Brand fragmentation | Modules feel unrelated and lose ecosystem value | Shared design system and product-family governance |
+| Unverified market assumption | Build effort does not translate to paid adoption | Early user interviews, charter pilots, retention and willingness-to-pay validation |
+
+## 18. Intellectual-Property Capture
+
+This section records the potentially distinctive combinations that should be documented for later professional prior-art and protectability review. It does not declare that any item is legally patentable or available for registration.
+
+| Candidate concept | Specific implementation focus to preserve |
+| --- | --- |
+| Mission lifecycle continuity | One persistent mission transitions from planning to active operation, environmental intelligence, safety monitoring and incident command without data reconstruction |
+| Automatic safety arming | Rescue monitoring activates as a consequence of mission start and inherits route, crew, vessel, timing and policy |
+| Provenance-aware incident package | Incident record combines verified telemetry, user-entered plan, provider data, computation and prediction while visibly classifying each |
+| Server-authoritative escalation | Event-driven state machine evaluates heartbeat, check-ins, route corridor, device health and contact actions with auditable transitions |
+| Versioned drift handoff | Drift corridor versions are tied to mission timeline, input provenance, model version, confidence and incident portal |
+| Cross-module mission operating system | Planner, fishing intelligence, navigation support, logs, rescue and future modules operate through common mission contracts and interface |
+| Responder-oriented access model | Read-only expiring incident view provides a prepared operational packet while limiting access to one mission and preserving audit |
+
+### 18.1 Copyright record
+
+Source code, original documentation, interface art, written descriptions, diagrams, prompts and other original expression should carry consistent authorship and copyright notices. Repository history, dated specifications and controlled releases should preserve development chronology.
+
+### 18.2 Naming and brand record
+
+Lake Command, Lake Planner AI, Lake Command In Depth, Rescue Me, Rescue AI, Incident Command Console and Marine Mission Operating System are current working names. A naming and trademark review should occur before broad commercial release or major partner outreach.
+
+### 18.3 Confidential disclosure discipline
+
+- Share the minimum level of implementation detail required for the purpose of each conversation.
+
+- Maintain dated copies of what was disclosed, to whom, and under what terms.
+
+- Use confidential markings and appropriate agreements for detailed technical disclosures when practical.
+
+- Separate public positioning material from claim-oriented architecture notes and unpublished implementation details.
+
+## 19. Open Decisions
+
+| Decision area | Questions to resolve |
+| --- | --- |
+| Product naming | Final parent brand, module names and distinction between Rescue Me and Rescue AI |
+| Mission types | Initial supported purposes: fishing, cruising, sailing, paddling, charter, research or selected subset |
+| Minimum data contract | Required fields to arm a mission and required fields to enable Rescue monitoring |
+| Escalation policy | Default timers, user-adjustable limits, contact order and jurisdiction-specific restrictions |
+| Connectivity strategy | Phone-only MVP, satellite integration, chartplotter integration and independent beacon relationship |
+| Data partners | Initial chart, weather, marina, lodging and fisheries providers |
+| Drift model | Initial scientific method, validation data, uncertainty presentation and geographic limits |
+| Pricing | Core, Planner, In Depth, Rescue, Pro, Fleet and bundle structure |
+| Responder access | Eligibility, identity verification, authorization, audit and free-access boundaries |
+| Regulatory and legal review | Claims, disclaimers, privacy, emergency communications, accessibility and target jurisdictions |
+
+## 20. Decision Log
+
+| Date | Decision | Status |
+| --- | --- | --- |
+| July 21, 2026 | Lake Command is a product family with shared visual identity and common module access, not a collection of unrelated apps. | Accepted |
+| July 21, 2026 | Rescue Me is a client backed by a persistent backend mission session; per-user Apache servers are rejected. | Accepted |
+| July 21, 2026 | Backend design is event-driven and server-authoritative with append-only telemetry, explicit state machine and replay testing. | Accepted |
+| July 22, 2026 | The mission is the core shared object across planning, active operation, fishing intelligence, safety and incidents. | Accepted |
+| July 22, 2026 | No fabricated operational data; unavailable feeds remain visibly unavailable. | Hard constraint |
+| July 22, 2026 | Simulation and demo data must be labeled and separated from live emergency workflows. | Hard constraint |
+| July 22, 2026 | No real emergency-contact or authority outreach during building phases; outbound actions remain gated. | Hard constraint |
+| July 22, 2026 | Future authorized emergency organizations should receive free incident-view access when integration exists. | Strategic direction |
+| July 22, 2026 | The platform is positioned as a Marine Mission Operating System that complements chartplotters and marine hardware. | Accepted |
+
+Future revisions should append decisions rather than silently rewriting history. Superseded decisions should retain their date, reason and replacement reference.
+
+## Appendix A. Core Data Objects
+
+| Object | Representative contents |
+| --- | --- |
+| Mission | ID, name, purpose, owner, lifecycle state, start/end, policy, active module and timestamps |
+| Vessel | Identity, dimensions, propulsion, range, registration, call sign, photos, equipment and owner-entered notes |
+| Participant | Role, contact methods, emergency details, permissions and mission acknowledgement |
+| Route Plan | Departure, destination, segments, waypoints, route corridor, alternates and safe harbors |
+| Stop | Fuel, marina, shopping, lodging, service, timing, provider source and status |
+| Telemetry Event | Time, source, type, value, units, accuracy, sequence and receipt time |
+| Observation | Weather, water, biological, sonar, user note or provider observation with provenance |
+| Check-In | Due time, prompt, response, channel, acknowledgement and escalation effect |
+| Alert | Trigger, severity, evidence, state, acknowledgement and resolution |
+| Incident | Open/close state, timeline, contacts, last verified state, access grants and outcome |
+| Forecast Version | Model, inputs, assumptions, confidence, geometry, publication time and superseded-by link |
+| Share Grant | Incident, viewer role, token, scope, expiration, revocation and access audit |
+| Module Entitlement | Enabled modules, plan, status, limits and effective dates |
+
+## Appendix B. Concise Positioning Statement
+
+> **External positioning:** Lake Command is an intelligent marine mission platform that carries a trip from planning through active operation and, if necessary, into incident command. It unifies route and logistics planning, fishing and environmental intelligence, passive safety monitoring, and a source-aware emergency briefing around one persistent mission. It is designed to complement established chartplotters and marine electronics by making them part of a broader operational ecosystem.
+
+### B.1 One-sentence founder statement
+
+I am building the mission operating system for the water: one platform that plans the trip, supports the operation, learns from the mission, and preserves the information needed when something goes wrong.
+
+### B.2 Development doctrine
+
+> **Lake Command doctrine:** Real data when operational. Visible uncertainty when incomplete. Simulation only when labeled. No live emergency outreach until explicitly authorized. One mission across every module.
+
+END OF VERSION 0.1 BASELINE
+
+Lake Command Master Design Specification
+
+Prepared for Michael E. Anderson | July 22, 2026
+
+Copyright © 2026 Michael E. Anderson. All Rights Reserved.

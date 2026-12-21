@@ -1,0 +1,8 @@
+EMO-AI REPOSITORY-002 PACKAGING RECEIPT
+Archive:      EMO_AI_REPOSITORY_002.zip
+Size:         9811639 bytes (9.36 MB)
+SHA-256:      f14de8524c36712bc43628ef4baadd3f1a0217ab29a41c1cd3390c84e6d55cfd
+CRC testzip:  PASS (None)
+Files:        308 (308/308 SHA-256 verified)
+Directories:  97 (all 10 root dirs + subdirs incl. empty dirs)
+Sources:      115 unmodified originals in 09_SOURCE_ARCHIVE/

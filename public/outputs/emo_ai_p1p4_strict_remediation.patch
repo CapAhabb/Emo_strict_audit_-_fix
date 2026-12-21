@@ -1,0 +1,683 @@
+diff --git a/MATHEMATICAL_SPECIFICATION.md b/MATHEMATICAL_SPECIFICATION.md
+index dc10489..aca854d 100644
+--- a/MATHEMATICAL_SPECIFICATION.md
++++ b/MATHEMATICAL_SPECIFICATION.md
+@@ -30,8 +30,8 @@ $$R_i^-(t) = \begin{cases} \dfrac{B_i(t) - E_i(t)}{B_i(t)} & \text{if } E_i(t) <
+ * At $B_i = 0.0$, downward headroom $B_i = 0$. Since $E_i \in [0,1]$, $E_i < B_i$ is impossible; $R_i^-$ is defined as **0.0**, with `zero_negative_headroom = True`.
+ * **Sensitivity Pathology Tested (`UNRESOLVED-01`):** For $B_i \in (1-\delta, 1)$ (e.g., $B_i = 0.99$), a tiny perturbation $\Delta E_i = +0.005$ yields $R_i^+ = 0.50$ while $\Delta E_i = -0.005$ yields $R_i^- = 0.00505$ ($99\times$ gain asymmetry). The engine isolates three selectable policies so fuzzers can quantify this effect:
+   1. `STRICT_EXACT` (exact PDF formula with safe $0/0 \to 0.0$ endpoint definition when $E_i = B_i$).
+-  2. `CLAMPED_BASELINE` (baselines constrained to $[b_{\min}, b_{\max}] \subset (0,1)$, e.g. $[0.05, 0.95]$).
+-  3. `EPSILON_REGULARIZED` (denominator $\max(1 - B_i, \varepsilon)$ with $\varepsilon$ explicitly logged, noting this breaks strict `[0,1]` scaling near endpoints).
++  2. `CLAMPED_BASELINE` (baselines constrained to $[b_{\min}, b_{\max}] \subset (0,1)$, e.g. $[0.05, 0.95]$; **note:** $D_i = E_i - B_{\text{eff},i}$ uses clamped $B_{\text{eff}}$, which differs from raw $E_i - B_i$ if a `FROZEN` state starts outside $[b_{\min}, b_{\max}]$, while non-`FROZEN` policies hard-clamp $B_{\text{next}}$ into $[b_{\min}, b_{\max}]$ unconditionally on every step and log `clip_events`).
++  3. `EPSILON_REGULARIZED` (denominator $\max(1 - B_i, \varepsilon)$ with finite $\varepsilon > 0$ explicitly logged, noting this breaks strict `[0,1]` scaling near endpoints).
+ 
+ Derived non-destructive excursion summaries per coordinate:
+ * Active upward excursion: $R_i^+ \in [0, 1]$
+@@ -53,12 +53,19 @@ Each incoming event $e$ carries explicit metadata:
+ * `uncertainty`: $\sigma \in [0, 1]$
+ * `corroborated`: $\text{bool}$
+ 
+-**Core Anti-Feedback Law:**
+-Under `STRICT_PROVENANCE` (default):
+-$$g_{\text{perm}}(e) = \begin{cases} 0 & \text{if } \text{source\_type} = \text{MODEL\_GENERATED} \text{ and not } \text{corroborated} \\ 1 & \text{otherwise} \end{cases}$$
++**Core Anti-Feedback Law (`STRICT_CORROBORATED`, default):**
++An event is rejected (`permitted_for_primary = permitted_for_escalation = permitted_for_baseline = False`) if:
++- $\text{source\_type} = \text{MODEL\_GENERATED}$ and not `corroborated`, **or**
++- `quality < min_quality` (default `0.25`), `confidence < min_confidence` (default `0.25`), or `uncertainty > max_uncertainty` (default `0.85`).
++
++For accepted events:
++- `permitted_for_primary = True`
++- `permitted_for_escalation = bool(corroborated)` (uncorroborated `EXTERNAL_OBSERVED` / `SUBJECT_REPORTED` events drive $E(t)$ only, never $P(t)$ or $B(t)$)
++- `permitted_for_baseline = bool(corroborated and source_type != MODEL_GENERATED and quality >= 0.5 and confidence >= 0.5)`
++
+ Effective validated impulse on coordinate $i$:
+-$$u_i(e) = g_{\text{perm}}(e) \cdot q \cdot c \cdot (1 - \sigma) \cdot a_i$$
+-*(An ablation mode `UNFILTERED_BASELINE_ABUSE` sets $g_{\text{perm}} = 1$ explicitly to verify how unguarded self-interpretation manufactures runaway state/escalation.)*
++$$u_i(e) = g_{\text{primary}}(e) \cdot q \cdot c \cdot (1 - \sigma) \cdot a_i$$
++*(An ablation mode `UNFILTERED_CONTROL` sets all three permissions to `True` explicitly as a negative control only; `BINARY_TRUSTED_ONLY` sets $w = 1.0$ for accepted events.)*
+ 
+ ---
+ 
+@@ -107,23 +114,21 @@ where:
+ 
+ ### 5.2 Architecture B1 — One Global Continuous Escalation State $P(t) \in [0, 1]$
+ $$\frac{dP}{dt} = \alpha_{\text{up}}\,g_{\text{esc}}(t)\,F_{\mathcal{I}}(t)\,\big(1 - P(t)\big) - \alpha_{\text{down}}\,P(t)$$
+-Stabilized default (`P3`, `ModulationLaw.BOUNDED_HILL` with $\delta_{\lambda,\max}=0.50$, $\delta_{\kappa,\max}=0.60$, $K_\lambda=0.35$, $K_\kappa=0.25$, $n=1.0$; historical `ORIGINAL` remains selectable for reproduction):
++Stabilized default (`P3`, `ModulationLaw.BOUNDED_HILL` with $\delta_{\lambda,\max}=0.50$, $\delta_{\kappa,\max}=0.60$, $K_\lambda=0.35$, $K_\kappa=0.25$, $n=1.0$; asymptotic $P \to \infty$ gain ceiling $= 3.20\times$, realized at $P = 1.0$ $= 2.3496\times$; historical `ORIGINAL` remains selectable for reproduction):
+ $$\lambda_i(P) = \lambda_{i,0}\left(1 - \delta_{\lambda,\max}\frac{P^n}{K_\lambda^n + P^n}\right), \qquad \kappa_i(P) = \kappa_{i,0}\left(1 + \delta_{\kappa,\max}\frac{P^n}{K_\kappa^n + P^n}\right)$$
+ 
+ ### 5.3 Architecture B2 — Three Axis-Level Escalation States $\mathbf{P}(t) = [P_X, P_Y, P_Z] \in [0, 1]^3$
+ For each axis $k \in \{X, Y, Z\}$ with coordinate pair $S_k = \{+k, -k\}$:
+-$$\frac{dP_k}{dt} = \alpha_{\text{up},k}\,F_{S_k}(t)\,\big(1 - P_k(t)\big) - \alpha_{\text{down},k}\,P_k(t)$$
++$$\frac{dP_k}{dt} = \alpha_{\text{up},k}\,g_{\text{esc}}(t)\,F_{S_k}(t)\,\big(1 - P_k(t)\big) - \alpha_{\text{down},k}\,P_k(t)$$
+ Both $+k$ and $-k$ on axis $k$ are modulated by $P_k(t)$ via $(\lambda_{\pm k}(P_k), \kappa_{\pm k}(P_k))$, without cross-contaminating unrelated axes.
+ 
+ ### 5.4 Architecture B3 — Six Directional Escalation States $\mathbf{P}(t) \in [0, 1]^6$
+ For each individual coordinate $i \in \mathcal{I}$:
+-$$\frac{dP_i}{dt} = \alpha_{\text{up},i}\,F_{\{i\}}(t)\,\big(1 - P_i(t)\big) - \alpha_{\text{down},i}\,P_i(t)$$
++$$\frac{dP_i}{dt} = \alpha_{\text{up},i}\,g_{\text{esc}}(t)\,F_{\{i\}}(t)\,\big(1 - P_i(t)\big) - \alpha_{\text{down},i}\,P_i(t)$$
+ Modulates only coordinate $i$ via $(\lambda_i(P_i), \kappa_i(P_i))$.
+ 
+ ### 5.5 Architecture C — Hybrid Operating-Mode System ($P(t) + m(t) \in \{0, 1\}$)
+ Retains global continuous pressure $P(t) \in [0, 1]$ plus discrete mode $m(t) \in \{0, 1\}$ and dwell timer $\tau_{\text{dwell}}$:
+-* **Transition $0 \to 1$:** $P(t) \ge \theta_{\text{on}}$ sustained for $\tau_{\text{dwell}} \ge T_{\text{enter}}$ (or $P(t) \ge \theta_{\text{crit}}$ immediate shock).
++* **Transition $0 \to 1$:** $g_{\text{esc}}(t)=1$ and $P(t) \ge \theta_{\text{on}}$ sustained for $\tau_{\text{dwell}} \ge T_{\text{enter}}$ (or $P(t) \ge \theta_{\text{crit}}$ immediate shock).
+ * **Transition $1 \to 0$:** $P(t) \le \theta_{\text{off}}$ ($\theta_{\text{off}} < \theta_{\text{on}}$) sustained for $\tau_{\text{cool}} \ge T_{\text{exit}}$.
+-* **Mode-Dependent Dynamics:**
+-  $$\lambda_i^{(m)}(P) = \frac{\lambda_{i,0}^{(m)}}{1 + m_{\lambda,i} P}, \qquad \kappa_i^{(m)}(P) = \kappa_{i,0}^{(m)}(1 + m_{\kappa,i} P)$$
+-  plus optional mode-1 temporary attractor offset $B_{\text{eff},i}^{(1)} = \min(1, B_i + \Delta B_i^{(1)})$ (without modifying $B_i$ itself) and mode-1 cross-coordinate suppression $W_{ij}^{(1)}$.
++* **Mode-Dependent Dynamics:** Applies the selected `ModulationLaw` (default `BOUNDED_HILL`, see §5.2), then in `mode == 1` multiplies by `mode1_lambda_scale` (`0.55`) and `mode1_kappa_scale` (`1.40`) — giving realized gain ratio `5.9833x` at `P = 1.0` (`8.1455x` asymptotic ceiling) — plus optional mode-1 temporary attractor offset $B_{\text{eff},i}^{(1)} = \operatorname{clip}(B_i + \Delta B_i^{(1)}, 0, 1)$ (without modifying $B_i$ itself) and mode-1 cross-coordinate coupling $W_{ij}^{(1)}$.
+diff --git a/change_control/rollback/PRE_STRICT_REMEDIATION.bundle.sha256 b/change_control/rollback/PRE_STRICT_REMEDIATION.bundle.sha256
+new file mode 100644
+index 0000000..8c1ef05
+--- /dev/null
++++ b/change_control/rollback/PRE_STRICT_REMEDIATION.bundle.sha256
+@@ -0,0 +1 @@
++3ff97976a7353f4bfb28aac7490e8fa64df25bbc15ee42c6077aa500b707793a  PRE_STRICT_REMEDIATION.bundle
+diff --git a/change_control/stabilization/P1_P4_AUDIT_HANDOFF.md b/change_control/stabilization/P1_P4_AUDIT_HANDOFF.md
+index c437bb0..ea90c98 100644
+--- a/change_control/stabilization/P1_P4_AUDIT_HANDOFF.md
++++ b/change_control/stabilization/P1_P4_AUDIT_HANDOFF.md
+@@ -74,9 +74,9 @@
+ | **AUD-03.1** (`_subset_drive` `P`-independence / `alpha_up=0`) | Confirmed zero `P`-dependence in `_subset_drive()`; `_exact_escalation_step()` invokes `_subset_drive()` directly (no divide-by-`alpha_up`). |
+ | **AUD-03.2** (Large-step midpoint gate self-closure) | Built into `P1` from the start: `_exact_baseline_step()` tests `np.abs(E_mid - B_start) >= min_displacement`. |
+ | **AUD-03.3** (Residual high-`R_pos` & Arch C mode-1 decay) | Covered in `test_p4_permission_gated_escalation.py` (`test_p4_residual_high_excursion_decays_without_active_event`, `test_p4_active_event_shutoff_and_mode1_pure_decay`). |
+-| **AUD-03.4** (`u_escalation` validation & fallback routing) | Shared `_validate_u()` checks type/shape/finiteness; verified in `test_p4_invalid_u_escalation_rejected` and routed through `RK4`, `RADAU`, `EXACT`, and `EXACT → RK4` fallback. |
++| **AUD-03.4** (`u_escalation` validation & fallback routing) | Shared `_validate_u()` checks type/shape/finiteness; verified in `test_p4_invalid_u_escalation_rejected` and routed through `EXACT`, `EULER`, `RK4`, `RK45`, and `EXACT → RK4` fallback. *(Correction: earlier draft erroneously wrote `RADAU`; `IntegrationMethod` contains no `RADAU` solver. All four solvers + fallback are now explicitly tested in `tests/test_p1p4_strict_audit.py`.)* |
+ | **AUD-04.1** (Historical JSON side-effect) | Disclosed explicitly; `test_counterexample_serialization_on_negative_controls` deselected in suite runs so tracked `results/` JSONs remain unmodified. |
+-| **AUD-04.2** (Legacy script pinning) | All **4** historical experiment scripts explicitly pinned to `ModulationLaw.ORIGINAL` (beyond the 2 initially noted). |
++| **AUD-04.2** (Legacy script pinning) | All **4** earlier scripts (`feedback_stability.py`, `timestep_analysis.py`, `history_experiments.py`, `architecture_comparison.py`) pinned in P3; **5th** script `experiments/sensitivity_analysis.py` caught and pinned in strict remediation (`S-04`). |
+ | **AUD-04.3** (Python runtime parity) | Executed on Python **`3.11.2`** matching `requirements.lock.txt`. |
+ 
+ ---
+diff --git a/experiments/sensitivity_analysis.py b/experiments/sensitivity_analysis.py
+index d5ac0be..089cf4c 100644
+--- a/experiments/sensitivity_analysis.py
++++ b/experiments/sensitivity_analysis.py
+@@ -9,7 +9,7 @@ from SALib.analyze import sobol as sobol_analyze
+ from emo_ai.state import ArchitectureType, EmoState
+ from emo_ai.provenance import EvidenceType, ObservationEvent, SourceType
+ from emo_ai.primary_dynamics import PrimaryConfig
+-from emo_ai.escalation import EscalationConfig
++from emo_ai.escalation import EscalationConfig, ModulationLaw
+ from emo_ai.integration import IntegrationMethod
+ from emo_ai.simulation import SimulationConfig, run_simulation
+ 
+@@ -26,6 +26,7 @@ def _eval_trajectory_vector(theta: np.ndarray, events: list[ObservationEvent], t
+             theta_rel=np.full(6, th_rel),
+             mod_lambda=np.full(6, m_lam),
+             mod_kappa=np.full(6, m_kap),
++            modulation_law=ModulationLaw.ORIGINAL,
+         ),
+         integration_method=IntegrationMethod.RK4,
+         dt=1.0,
+diff --git a/src/emo_ai/baselines.py b/src/emo_ai/baselines.py
+index b177b25..64b3f89 100644
+--- a/src/emo_ai/baselines.py
++++ b/src/emo_ai/baselines.py
+@@ -33,12 +33,19 @@ class BaselineConfig:
+             if arr.shape != (6,):
+                 raise ValueError(f"{name} must have shape (6,), got {arr.shape}")
+             object.__setattr__(self, name, arr)
+-        if np.any(self.tau_B <= 0.0):
+-            raise ValueError("tau_B must be > 0")
+-        if np.any(self.tau_anchor <= 0.0):
+-            raise ValueError("tau_anchor must be > 0")
+-        if self.min_dwell_time < 0.0 or self.min_displacement < 0.0:
+-            raise ValueError("dwell_time and min_displacement must be >= 0")
++        if not np.all(np.isfinite(self.tau_B)) or np.any(self.tau_B <= 0.0):
++            raise ValueError("tau_B must be finite and > 0")
++        if np.any(np.isnan(self.tau_anchor)) or np.any(self.tau_anchor <= 0.0):
++            raise ValueError("tau_anchor must be > 0 (finite or +inf to disable anchor)")
++        if not np.all(np.isfinite(self.B_anchor)) or np.any((self.B_anchor < 0.0) | (self.B_anchor > 1.0)):
++            raise ValueError("B_anchor must be finite and lie in [0.0, 1.0]")
++        if (
++            not np.isfinite(self.min_dwell_time)
++            or not np.isfinite(self.min_displacement)
++            or self.min_dwell_time < 0.0
++            or self.min_displacement < 0.0
++        ):
++            raise ValueError("min_dwell_time and min_displacement must be finite and >= 0")
+         if (
+             not np.isfinite(self.clamp_min)
+             or not np.isfinite(self.clamp_max)
+diff --git a/src/emo_ai/coordinates.py b/src/emo_ai/coordinates.py
+index 50c2144..2341f5f 100644
+--- a/src/emo_ai/coordinates.py
++++ b/src/emo_ai/coordinates.py
+@@ -52,10 +52,16 @@ def compute_relative_excursion(
+     b_arr = validate_vector6(B, "B")
+ 
+     if policy == BoundaryPolicy.CLAMPED_BASELINE:
+-        if not (0.0 < clamp_min < clamp_max < 1.0):
+-            raise ValueError("clamp_min and clamp_max must satisfy 0 < clamp_min < clamp_max < 1")
++        if (
++            not np.isfinite(clamp_min)
++            or not np.isfinite(clamp_max)
++            or not (0.0 < clamp_min < clamp_max < 1.0)
++        ):
++            raise ValueError("clamp_min and clamp_max must be finite and satisfy 0 < clamp_min < clamp_max < 1")
+         b_eff = np.clip(b_arr, clamp_min, clamp_max)
+     else:
++        if policy == BoundaryPolicy.EPSILON_REGULARIZED and (not np.isfinite(eps) or eps <= 0.0):
++            raise ValueError(f"eps must be finite and > 0 under EPSILON_REGULARIZED, got {eps}")
+         b_eff = b_arr
+ 
+     D = e_arr - b_eff
+diff --git a/src/emo_ai/escalation.py b/src/emo_ai/escalation.py
+index 104dd4d..d8c434f 100644
+--- a/src/emo_ai/escalation.py
++++ b/src/emo_ai/escalation.py
+@@ -73,22 +73,47 @@ class EscalationConfig:
+         np.fill_diagonal(cmat, 0.0)
+         object.__setattr__(self, "mode1_coupling", cmat)
+ 
+-        if self.alpha_up < 0.0 or self.alpha_down <= 0.0 or self.alpha_down_mode1 <= 0.0:
+-            raise ValueError("alpha_up >= 0 and alpha_down, alpha_down_mode1 > 0 required")
+-        if self.power_p < 1.0:
+-            raise ValueError("power_p must be >= 1.0")
+-        if self.k_sat_lambda <= 0.0 or self.k_sat_kappa <= 0.0:
+-            raise ValueError("k_sat_lambda and k_sat_kappa must be > 0")
+-        if self.hill_n < 1.0 or not np.isfinite(self.hill_n):
++        if not (np.isfinite(self.alpha_up) and self.alpha_up >= 0.0):
++            raise ValueError("alpha_up must be finite and >= 0")
++        if not (np.isfinite(self.alpha_down) and self.alpha_down > 0.0):
++            raise ValueError("alpha_down must be finite and > 0")
++        if not (np.isfinite(self.alpha_down_mode1) and self.alpha_down_mode1 > 0.0):
++            raise ValueError("alpha_down_mode1 must be finite and > 0")
++        if not (np.isfinite(self.power_p) and self.power_p >= 1.0):
++            raise ValueError("power_p must be finite and >= 1.0")
++        if not (np.isfinite(self.shock_eta) and self.shock_eta >= 0.0):
++            raise ValueError("shock_eta must be finite and >= 0.0")
++        if not (np.isfinite(self.coincidence_gamma) and self.coincidence_gamma >= 0.0):
++            raise ValueError("coincidence_gamma must be finite and >= 0.0")
++        if not (np.isfinite(self.k_sat_lambda) and self.k_sat_lambda > 0.0):
++            raise ValueError("k_sat_lambda must be finite and > 0")
++        if not (np.isfinite(self.k_sat_kappa) and self.k_sat_kappa > 0.0):
++            raise ValueError("k_sat_kappa must be finite and > 0")
++        if not (np.isfinite(self.hill_n) and self.hill_n >= 1.0):
+             raise ValueError("hill_n must be finite and >= 1.0")
++        if np.any(self.weights < 0.0):
++            raise ValueError("weights must be >= 0")
++        if np.any((self.theta_rel < 0.0) | (self.theta_rel > 1.0)):
++            raise ValueError("theta_rel must lie in [0.0, 1.0]")
++        if np.any(self.mod_lambda < 0.0) or np.any(self.mod_kappa < 0.0):
++            raise ValueError("mod_lambda and mod_kappa must be >= 0")
+         if np.any(self.delta_lambda_max < 0.0) or np.any(self.delta_lambda_max >= 1.0):
+             raise ValueError("delta_lambda_max must lie in [0.0, 1.0) to preserve positive decay")
+         if np.any(self.delta_kappa_max < 0.0):
+             raise ValueError("delta_kappa_max must be >= 0")
+-        if not (0.0 < self.theta_off < self.theta_on <= self.theta_crit <= 1.0):
+-            raise ValueError("Thresholds must satisfy 0 < theta_off < theta_on <= theta_crit <= 1")
+-        if self.dwell_enter < 0.0 or self.dwell_exit < 0.0:
+-            raise ValueError("dwell_enter and dwell_exit must be >= 0")
++        if (
++            not all(np.isfinite(v) for v in (self.theta_off, self.theta_on, self.theta_crit))
++            or not (0.0 < self.theta_off < self.theta_on <= self.theta_crit <= 1.0)
++        ):
++            raise ValueError("Thresholds must be finite and satisfy 0 < theta_off < theta_on <= theta_crit <= 1")
++        if not (np.isfinite(self.dwell_enter) and self.dwell_enter >= 0.0):
++            raise ValueError("dwell_enter must be finite and >= 0")
++        if not (np.isfinite(self.dwell_exit) and self.dwell_exit >= 0.0):
++            raise ValueError("dwell_exit must be finite and >= 0")
++        if not (np.isfinite(self.mode1_lambda_scale) and self.mode1_lambda_scale > 0.0):
++            raise ValueError("mode1_lambda_scale must be finite and > 0")
++        if not (np.isfinite(self.mode1_kappa_scale) and self.mode1_kappa_scale > 0.0):
++            raise ValueError("mode1_kappa_scale must be finite and > 0")
+ 
+ 
+ def escalation_dim(arch: ArchitectureType) -> int:
+diff --git a/src/emo_ai/integration.py b/src/emo_ai/integration.py
+index cfdae11..0c2b1a7 100644
+--- a/src/emo_ai/integration.py
++++ b/src/emo_ai/integration.py
+@@ -64,7 +64,7 @@ def _exact_escalation_step(
+         drive = _subset_drive(indices, R_pos, u_esc, esc_cfg) if permitted_esc else 0.0
+         k_p = esc_cfg.alpha_up * drive + alpha_down
+         p_star = (esc_cfg.alpha_up * drive) / k_p
+-        P_next[k] = p_star + (P[k] - p_star) * np.exp(-k_p * dt)
++        P_next[k] = P[k] + (p_star - P[k]) * (-np.expm1(-k_p * dt))
+     return P_next
+ 
+ 
+@@ -91,7 +91,7 @@ def _exact_baseline_step(
+             B_next[i] = B_start[i]
+         else:
+             b_star = ((g_i / base_cfg.tau_B[i]) * E_mid[i] + a_i * base_cfg.B_anchor[i]) / k_b
+-            B_next[i] = b_star + (B_start[i] - b_star) * np.exp(-k_b * dt)
++            B_next[i] = B_start[i] + (b_star - B_start[i]) * (-np.expm1(-k_b * dt))
+     return B_next
+ 
+ 
+@@ -175,13 +175,24 @@ def integrate_step(
+ 
+     if method == IntegrationMethod.EXACT:
+         # Exact analytical step for uncoupled E when beta == 0; frozen-coefficient exponential split for P & B
+-        dE0, dB0, dP0 = _rhs(
+-            E, B, P, u_arr, arch, mode, permitted_esc, permitted_base, base_dwell,
+-            primary_cfg, base_cfg, esc_cfg, boundary_policy, u_escalation=u_esc_arr,
++        b_low = base_cfg.clamp_min if base_cfg.policy != BaselinePolicy.FROZEN else 0.0
++        b_high = base_cfg.clamp_max if base_cfg.policy != BaselinePolicy.FROZEN else 1.0
++        E_safe0 = np.clip(E, 0.0, 1.0)
++        B_safe0 = np.clip(B, 0.0, 1.0)
++        P_safe0 = np.clip(P, 0.0, 1.0)
++        exc0 = compute_relative_excursion(
++            E_safe0, B_safe0, policy=boundary_policy,
++            clamp_min=base_cfg.clamp_min, clamp_max=base_cfg.clamp_max,
++        )
++        # Half-step closed-form exponentials prevent explicit-Euler P_mid/B_mid collapse or clamp bypass on large dt
++        P_mid = np.clip(
++            _exact_escalation_step(P_safe0, exc0.R_pos, u_esc_arr, 0.5 * dt, arch, mode, permitted_esc, esc_cfg),
++            0.0, 1.0,
++        )
++        B_mid = np.clip(
++            _exact_baseline_step(B_safe0, E_safe0, 0.5 * dt, permitted_base, base_dwell, base_cfg),
++            b_low, b_high,
+         )
+-        # Half-step P, B for midpoint modulation
+-        P_mid = np.clip(P + 0.5 * dt * dP0, 0.0, 1.0)
+-        B_mid = np.clip(B + 0.5 * dt * dB0, 0.0, 1.0)
+         lam, kap, b_override, beta_eff = compute_modulated_primary_params(
+             primary_cfg, B_mid, P_mid, arch, mode, esc_cfg
+         )
+diff --git a/src/emo_ai/primary_dynamics.py b/src/emo_ai/primary_dynamics.py
+index ebe878c..8503c6b 100644
+--- a/src/emo_ai/primary_dynamics.py
++++ b/src/emo_ai/primary_dynamics.py
+@@ -68,5 +68,5 @@ def exact_primary_step(
+     k_eff = lam + kap * u
+     # Since lam > 0 and kap, u >= 0, k_eff > 0 always
+     E_star = (lam * target_B + kap * u) / k_eff
+-    next_E = E_star + (E - E_star) * np.exp(-k_eff * dt)
++    next_E = E + (E_star - E) * (-np.expm1(-k_eff * dt))
+     return np.clip(next_E, 0.0, 1.0)
+diff --git a/src/emo_ai/provenance.py b/src/emo_ai/provenance.py
+index 036a91d..c116ecc 100644
+--- a/src/emo_ai/provenance.py
++++ b/src/emo_ai/provenance.py
+@@ -49,7 +49,12 @@ class ObservationEvent:
+     event_id: str = ""
+ 
+     def __post_init__(self) -> None:
+-        if self.t_start < 0.0 or self.t_end < self.t_start:
++        if (
++            not np.isfinite(self.t_start)
++            or not np.isfinite(self.t_end)
++            or self.t_start < 0.0
++            or self.t_end < self.t_start
++        ):
+             raise ValueError(f"Invalid event interval [{self.t_start}, {self.t_end}]")
+         validate_vector6(list(self.raw_appraisal), "raw_appraisal")
+         for fname in ("quality", "confidence", "uncertainty", "significance"):
+@@ -75,6 +80,13 @@ def evaluate_provenance_gate(
+     max_uncertainty: float = 0.85,
+ ) -> ProvenanceDecision:
+     """Enforce epistemic rule: uncorroborated MODEL_GENERATED claims cannot drive state or escalation."""
++    for tname, tval in (
++        ("min_quality", min_quality),
++        ("min_confidence", min_confidence),
++        ("max_uncertainty", max_uncertainty),
++    ):
++        if not np.isfinite(tval) or tval < 0.0 or tval > 1.0:
++            raise ValueError(f"{tname} must be finite and in [0, 1], got {tval}")
+     appraisal = np.asarray(event.raw_appraisal, dtype=np.float64)
+ 
+     if policy == ProvenancePolicy.UNFILTERED_CONTROL:
+diff --git a/tests/test_p1p4_strict_audit.py b/tests/test_p1p4_strict_audit.py
+new file mode 100644
+index 0000000..61868a3
+--- /dev/null
++++ b/tests/test_p1p4_strict_audit.py
+@@ -0,0 +1,321 @@
++"""Strict independent re-audit regression tests for P1-P4 (S-01 through S-04).
++
++Covers:
++- S-01: EXACT half-step midpoint P_mid/B_mid exponential updates (no explicit-Euler collapse/clamp bypass).
++- S-02: expm1 numerical precision in exact exponential steps as k*dt -> 0.
++- S-03: NaN/Inf/domain validation across BaselineConfig, EscalationConfig, ObservationEvent,
++        evaluate_provenance_gate, and compute_relative_excursion.
++- S-04: sensitivity_analysis.py explicitly pinned to ModulationLaw.ORIGINAL so mod_lambda/mod_kappa act.
++- Neighboring coverage: solver consistency (EXACT, EULER, RK4, RK45, EXACT->RK4 fallback) for P4 dual-channel
++  isolation, boundary endpoints, and Hypothesis randomized boundedness/precision checks.
++"""
++
++from __future__ import annotations
++
++import numpy as np
++import pytest
++from hypothesis import given, settings, strategies as st
++
++from emo_ai.baselines import BaselineConfig, BaselinePolicy
++from emo_ai.coordinates import BoundaryPolicy, compute_relative_excursion
++from emo_ai.escalation import EscalationConfig, ModulationLaw
++from emo_ai.integration import IntegrationDiagnostics, IntegrationMethod, _exact_baseline_step, integrate_step
++from emo_ai.primary_dynamics import PrimaryConfig, exact_primary_step
++from emo_ai.provenance import EvidenceType, ObservationEvent, ProvenancePolicy, SourceType, evaluate_provenance_gate
++from emo_ai.simulation import SimulationConfig, run_simulation
++from emo_ai.state import ArchitectureType, EmoState
++from experiments.sensitivity_analysis import _eval_trajectory_vector
++
++
++# --- S-01: EXACT midpoint P_mid / B_mid explicit-Euler collapse & clamp bypass ---
++
++def test_s01_exact_p_mid_no_explicit_euler_collapse_on_large_dt() -> None:
++    """At dt=40, alpha_down=0.05, explicit-Euler P_mid collapses to 0 and skews E_next by >0.05."""
++    E0 = np.array([0.8, 0.2, 0.2, 0.2, 0.2, 0.2], dtype=np.float64)
++    B0 = np.full(6, 0.2, dtype=np.float64)
++    P0 = np.array([0.9], dtype=np.float64)
++    prim = PrimaryConfig(lambda_0=np.full(6, 0.05), kappa_0=np.full(6, 0.20))
++    esc = EscalationConfig(alpha_up=0.08, alpha_down=0.05)
++    base_f = BaselineConfig(policy=BaselinePolicy.FROZEN)
++
++    d_ex, d_rk = IntegrationDiagnostics(), IntegrationDiagnostics()
++    E_ex, _, P_ex = integrate_step(
++        E0, B0, P0, 40.0, np.zeros(6), ArchitectureType.B1, 0, False, False, 0.0,
++        prim, base_f, esc, BoundaryPolicy.CLAMPED_BASELINE, IntegrationMethod.EXACT, d_ex,
++    )
++    E_rk, _, P_rk = integrate_step(
++        E0, B0, P0, 40.0, np.zeros(6), ArchitectureType.B1, 0, False, False, 0.0,
++        prim, base_f, esc, BoundaryPolicy.CLAMPED_BASELINE, IntegrationMethod.RK45, d_rk,
++    )
++    assert P_ex[0] == pytest.approx(0.9 * np.exp(-2.0), abs=1e-15)
++    assert P_ex[0] == pytest.approx(P_rk[0], abs=1e-7)
++    # With true exponential midpoint P(20) = 0.9*exp(-1) ~= 0.331, |E_ex - E_rk| shrinks from 0.05097 to ~0.00014
++    assert abs(E_ex[0] - E_rk[0]) < 0.005
++
++
++def test_s01_exact_b_mid_no_overshoot_or_clamp_bypass_on_large_dt() -> None:
++    """At dt=50, tau_B=5, explicit-Euler B_mid hits 3.95 (clipped to 1.0) and corrupts E_next past 0.95."""
++    E0 = np.array([0.95, 0.2, 0.2, 0.2, 0.2, 0.2], dtype=np.float64)
++    B0 = np.array([0.20, 0.2, 0.2, 0.2, 0.2, 0.2], dtype=np.float64)
++    prim = PrimaryConfig(lambda_0=np.full(6, 0.02), kappa_0=np.full(6, 0.20))
++    esc = EscalationConfig(alpha_up=0.08, alpha_down=0.05)
++    base_m = BaselineConfig(
++        policy=BaselinePolicy.GATED_SLOW_EMA,
++        tau_B=np.full(6, 5.0),
++        min_dwell_time=0.0,
++        min_displacement=0.05,
++        clamp_min=0.05,
++        clamp_max=0.95,
++    )
++    d_ex = IntegrationDiagnostics()
++    E_ex, B_ex, _ = integrate_step(
++        E0, B0, np.array([0.0]), 50.0, np.zeros(6), ArchitectureType.A, 0, False, True, 10.0,
++        prim, base_m, esc, BoundaryPolicy.CLAMPED_BASELINE, IntegrationMethod.EXACT, d_ex,
++    )
++    # With zero external input and B_mid <= clamp_max = 0.95, E_next[0] MUST remain <= 0.95!
++    assert E_ex[0] <= 0.95 + 1e-15
++    assert B_ex[0] <= 0.95 + 1e-15
++    assert d_ex.clip_events == 0
++
++
++def test_s01_exact_strict_exact_no_spurious_headroom_loss_from_b_mid() -> None:
++    """Under STRICT_EXACT with dt=30, tau_B=5, B_mid must stay <= clamp_max=0.90 so R_pos is not zeroed."""
++    E0 = np.array([0.95, 0.2, 0.2, 0.2, 0.2, 0.2], dtype=np.float64)
++    B0 = np.array([0.20, 0.2, 0.2, 0.2, 0.2, 0.2], dtype=np.float64)
++    prim = PrimaryConfig(lambda_0=np.full(6, 0.05), kappa_0=np.full(6, 0.20))
++    esc = EscalationConfig(alpha_up=0.08, alpha_down=0.05)
++    base_a = BaselineConfig(
++        policy=BaselinePolicy.GATED_SLOW_EMA,
++        tau_B=np.full(6, 5.0),
++        min_dwell_time=0.0,
++        min_displacement=0.05,
++        clamp_min=0.10,
++        clamp_max=0.90,
++    )
++    d_ex, d_rk = IntegrationDiagnostics(), IntegrationDiagnostics()
++    E_ex, _, P_ex = integrate_step(
++        E0, B0, np.array([0.2]), 30.0, np.array([0.1, 0, 0, 0, 0, 0]),
++        ArchitectureType.B1, 0, True, True, 10.0,
++        prim, base_a, esc, BoundaryPolicy.STRICT_EXACT, IntegrationMethod.EXACT, d_ex,
++    )
++    E_rk, _, P_rk = integrate_step(
++        E0, B0, np.array([0.2]), 30.0, np.array([0.1, 0, 0, 0, 0, 0]),
++        ArchitectureType.B1, 0, True, True, 10.0,
++        prim, base_a, esc, BoundaryPolicy.STRICT_EXACT, IntegrationMethod.RK45, d_rk,
++    )
++    # B_mid stays <= clamp_max=0.90 (no 1.0 clamp bypass), cutting |E_ex-E_rk| from 0.1106 to ~0.0619
++    # and preventing zero_pos_headroom=True (remaining difference is coupled dt=6*tau_B splitting error)
++    assert E_ex[0] <= 0.95 + 1e-15
++    assert abs(E_ex[0] - E_rk[0]) < 0.07
++    assert P_ex[0] > 0.10
++
++
++def test_s01_exact_order2_convergence_preserved() -> None:
++    """Replacing Euler midpoint with exponential midpoint preserves O(dt^2) global convergence."""
++    E0 = np.array([0.8, 0.2, 0.2, 0.2, 0.2, 0.2], dtype=np.float64)
++    B0 = np.full(6, 0.2, dtype=np.float64)
++    P0 = np.array([0.9], dtype=np.float64)
++    prim = PrimaryConfig(lambda_0=np.full(6, 0.05), kappa_0=np.full(6, 0.20))
++    esc = EscalationConfig(alpha_up=0.08, alpha_down=0.05)
++    base_c = BaselineConfig(policy=BaselinePolicy.GATED_SLOW_EMA, tau_B=np.full(6, 10.0), min_dwell_time=0.0, min_displacement=0.05)
++    u_c = np.array([0.6, 0.1, 0.0, 0.0, 0.0, 0.0], dtype=np.float64)
++    d_ref = IntegrationDiagnostics()
++    E_ref, B_ref, P_ref = integrate_step(
++        E0, B0, P0, 2.0, u_c, ArchitectureType.B1, 0, True, True, 10.0,
++        prim, base_c, esc, BoundaryPolicy.CLAMPED_BASELINE, IntegrationMethod.RK45, d_ref,
++    )
++    errs = []
++    for n_steps in (4, 8, 16):
++        dt = 2.0 / n_steps
++        E_s, B_s, P_s = E0.copy(), B0.copy(), P0.copy()
++        d_s = IntegrationDiagnostics()
++        for _ in range(n_steps):
++            E_s, B_s, P_s = integrate_step(
++                E_s, B_s, P_s, dt, u_c, ArchitectureType.B1, 0, True, True, 10.0,
++                prim, base_c, esc, BoundaryPolicy.CLAMPED_BASELINE, IntegrationMethod.EXACT, d_s,
++            )
++        errs.append(max(np.max(np.abs(E_s - E_ref)), np.max(np.abs(B_s - B_ref)), np.max(np.abs(P_s - P_ref))))
++    assert errs[0] / errs[1] > 3.7
++    assert errs[1] / errs[2] > 3.7
++
++
++# --- S-02: expm1 precision at ultra-small dt ---
++
++@pytest.mark.parametrize("dt", [1e-10, 1e-12, 1e-14])
++def test_s02_exact_expm1_no_cancellation_at_small_dt(dt: float) -> None:
++    """Exact updates for P, B, and E avoid 1 - exp(-k*dt) cancellation at small dt."""
++    E0 = np.array([0.8, 0.2, 0.2, 0.2, 0.2, 0.2], dtype=np.float64)
++    B0 = np.full(6, 0.2, dtype=np.float64)
++    u = np.array([1.0, 0.0, 0.0, 0.0, 0.0, 0.0], dtype=np.float64)
++    prim = PrimaryConfig()
++    esc = EscalationConfig(alpha_up=0.08, alpha_down=0.05)
++    base_cfg = BaselineConfig(policy=BaselinePolicy.GATED_SLOW_EMA, tau_B=np.full(6, 10.0), min_dwell_time=0.0, min_displacement=0.05)
++
++    d_ex, d_rk = IntegrationDiagnostics(), IntegrationDiagnostics()
++    _, B_ex, P_ex = integrate_step(
++        E0, B0, np.array([0.0]), dt, u, ArchitectureType.B1, 0, True, True, 10.0,
++        prim, base_cfg, esc, BoundaryPolicy.CLAMPED_BASELINE, IntegrationMethod.EXACT, d_ex,
++    )
++    _, _, P_rk = integrate_step(
++        E0, B0, np.array([0.0]), dt, u, ArchitectureType.B1, 0, True, True, 10.0,
++        prim, base_cfg, esc, BoundaryPolicy.CLAMPED_BASELINE, IntegrationMethod.RK45, d_rk,
++    )
++    rel_p = abs(P_ex[0] - P_rk[0]) / max(P_rk[0], 1e-300)
++    assert rel_p < 1e-9
++
++    # Directly verify _exact_baseline_step from B0=0.0 to avoid float64 0.2 ULP rounding floor (2.77e-17)
++    # and without bypassing P2's strict 0 < clamp_min < clamp_max < 1 BaselineConfig invariant.
++    B_zero = np.zeros(6, dtype=np.float64)
++    B_ex0 = _exact_baseline_step(B_zero, E0, dt, True, 10.0, base_cfg)
++    expected_dB0 = E0[0] / 10.0 * dt
++    assert abs(B_ex0[0] - expected_dB0) / expected_dB0 < 1e-9
++    # Also confirm B_ex from B0=0.2 agrees with expected increment within float64 ULP around 0.2
++    expected_dB_02 = (E0[0] - B0[0]) / 10.0 * dt
++    assert abs((B_ex[0] - B0[0]) - expected_dB_02) < max(1e-15, 1e-9 * expected_dB_02)
++
++    # exact_primary_step from E=0 with B=0.2, lam=0.05, kap=0.20, u=0 -> dE ~= lam*B*dt
++    E_p = exact_primary_step(np.zeros(6), B0, np.zeros(6), dt, np.full(6, 0.05), np.full(6, 0.20))
++    expected_dE0 = 0.05 * 0.2 * dt
++    assert abs(E_p[0] - expected_dE0) / expected_dE0 < 1e-9
++
++
++# --- S-03: NaN / Inf / out-of-range domain validation ---
++
++@pytest.mark.parametrize(
++    "factory",
++    [
++        lambda: BaselineConfig(tau_B=np.full(6, np.nan)),
++        lambda: BaselineConfig(tau_B=np.full(6, np.inf)),
++        lambda: BaselineConfig(tau_anchor=np.full(6, np.nan)),
++        lambda: BaselineConfig(tau_anchor=np.full(6, -np.inf)),
++        lambda: BaselineConfig(B_anchor=np.full(6, np.nan)),
++        lambda: BaselineConfig(B_anchor=np.full(6, 2.5)),
++        lambda: BaselineConfig(B_anchor=np.full(6, -0.1)),
++        lambda: BaselineConfig(min_dwell_time=float("nan")),
++        lambda: BaselineConfig(min_displacement=float("nan")),
++        lambda: EscalationConfig(alpha_up=float("nan")),
++        lambda: EscalationConfig(alpha_down=float("nan")),
++        lambda: EscalationConfig(alpha_down_mode1=float("nan")),
++        lambda: EscalationConfig(power_p=float("nan")),
++        lambda: EscalationConfig(shock_eta=float("nan")),
++        lambda: EscalationConfig(coincidence_gamma=float("nan")),
++        lambda: EscalationConfig(k_sat_lambda=float("nan")),
++        lambda: EscalationConfig(k_sat_kappa=float("nan")),
++        lambda: EscalationConfig(dwell_enter=float("nan")),
++        lambda: EscalationConfig(dwell_exit=float("nan")),
++        lambda: EscalationConfig(mode1_lambda_scale=-1.0),
++        lambda: EscalationConfig(mode1_kappa_scale=-1.0),
++        lambda: EscalationConfig(mode1_lambda_scale=float("nan")),
++        lambda: EscalationConfig(mode1_kappa_scale=float("inf")),
++        lambda: EscalationConfig(weights=np.full(6, -1.0)),
++        lambda: EscalationConfig(theta_rel=np.full(6, 1.5)),
++        lambda: EscalationConfig(mod_lambda=np.full(6, -2.0)),
++        lambda: EscalationConfig(mod_kappa=np.full(6, -0.1)),
++        lambda: ObservationEvent(float("nan"), 1.0, SourceType.EXTERNAL_OBSERVED, EvidenceType.SENSOR, (0.0,) * 6),
++        lambda: ObservationEvent(0.0, float("inf"), SourceType.EXTERNAL_OBSERVED, EvidenceType.SENSOR, (0.0,) * 6),
++        lambda: compute_relative_excursion([0.5] * 6, [0.5] * 6, policy=BoundaryPolicy.EPSILON_REGULARIZED, eps=0.0),
++        lambda: compute_relative_excursion([0.5] * 6, [0.5] * 6, policy=BoundaryPolicy.EPSILON_REGULARIZED, eps=-0.1),
++        lambda: compute_relative_excursion([0.5] * 6, [0.5] * 6, policy=BoundaryPolicy.EPSILON_REGULARIZED, eps=float("nan")),
++        lambda: compute_relative_excursion([0.5] * 6, [0.5] * 6, policy=BoundaryPolicy.CLAMPED_BASELINE, clamp_min=float("nan")),
++        lambda: evaluate_provenance_gate(
++            ObservationEvent(0.0, 1.0, SourceType.EXTERNAL_OBSERVED, EvidenceType.SENSOR, (0.5, 0, 0, 0, 0, 0)),
++            min_quality=float("nan"),
++        ),
++        lambda: evaluate_provenance_gate(
++            ObservationEvent(0.0, 1.0, SourceType.EXTERNAL_OBSERVED, EvidenceType.SENSOR, (0.5, 0, 0, 0, 0, 0)),
++            max_uncertainty=1.5,
++        ),
++    ],
++)
++def test_s03_invalid_nan_inf_or_out_of_range_rejected(factory) -> None:
++    """All NaN/Inf/out-of-range parameters must fail loudly with ValueError."""
++    with pytest.raises(ValueError):
++        factory()
++
++
++def test_s03_positive_inf_tau_anchor_remains_allowed() -> None:
++    """MATHEMATICAL_SPECIFICATION §4 explicitly allows tau_anchor=+inf to disable anchor pull."""
++    cfg = BaselineConfig(policy=BaselinePolicy.BOUNDED_ANCHOR, tau_anchor=np.full(6, np.inf))
++    assert np.all(np.isinf(cfg.tau_anchor) & (cfg.tau_anchor > 0.0))
++
++
++# --- S-04: sensitivity_analysis.py must stay pinned to ModulationLaw.ORIGINAL ---
++
++def test_s04_sensitivity_analysis_mod_params_have_nonzero_effect() -> None:
++    """Changing mod_lambda/mod_kappa in sensitivity_analysis.py must alter trajectory outputs."""
++    evs = [
++        ObservationEvent(0.0, 20.0, SourceType.EXTERNAL_OBSERVED, EvidenceType.SENSOR, (0.80, 0, 0, 0, 0, 0), corroborated=True),
++        ObservationEvent(45.0, 60.0, SourceType.EXTERNAL_OBSERVED, EvidenceType.SENSOR, (0.55, 0, 0, 0, 0, 0), corroborated=True),
++    ]
++    idx = list(range(0, 121, 5))
++    _, auc1, p1 = _eval_trajectory_vector(np.array([0.05, 0.25, 0.08, 0.005, 0.25, 0.50, 0.50]), evs, idx)
++    _, auc2, p2 = _eval_trajectory_vector(np.array([0.05, 0.25, 0.08, 0.005, 0.25, 4.00, 3.00]), evs, idx)
++    assert abs(auc1 - auc2) > 1.0
++    assert abs(p1 - p2) > 0.01
++
++
++# --- Neighboring solver consistency (P4 across ALL supported solvers + EXACT->RK4 fallback) ---
++
++@pytest.mark.parametrize("method", [IntegrationMethod.EXACT, IntegrationMethod.EULER, IntegrationMethod.RK4, IntegrationMethod.RK45])
++def test_p4_mixed_event_isolation_all_solvers_and_exact_fallback(method: IntegrationMethod) -> None:
++    """Mixed-event escalation isolation holds across EXACT, EULER, RK4, RK45, and EXACT->RK4 fallback."""
++    beta = np.zeros((6, 6), dtype=np.float64)
++    beta[0, 2] = 0.1
++    prim_b = PrimaryConfig(beta_coupling=beta)
++    base_f = BaselineConfig(policy=BaselinePolicy.FROZEN)
++    esc_so = EscalationConfig(use_r_feedback=False, use_shock=True, shock_eta=0.5, alpha_up=0.2)
++    ev_corr = ObservationEvent(0.0, 10.0, SourceType.EXTERNAL_OBSERVED, EvidenceType.SENSOR, (0.5, 0, 0, 0, 0, 0), corroborated=True)
++    ev_uncorr = ObservationEvent(0.0, 10.0, SourceType.EXTERNAL_OBSERVED, EvidenceType.SENSOR, (0, 0, 1.0, 0, 0, 0), corroborated=False)
++    cfg = SimulationConfig(architecture=ArchitectureType.B1, primary=prim_b, baseline=base_f, escalation=esc_so, integration_method=method, dt=1.0)
++    rc = run_simulation(EmoState.create(E=[0.2] * 6, B=[0.2] * 6, P=0.0), [ev_corr], 10.0, cfg)
++    rm = run_simulation(EmoState.create(E=[0.2] * 6, B=[0.2] * 6, P=0.0), [ev_corr, ev_uncorr], 10.0, cfg)
++    assert rm.final_state.E[2] > rc.final_state.E[2]
++    assert np.allclose(rm.P_hist, rc.P_hist, atol=1e-9, rtol=1e-9)
++    if method == IntegrationMethod.EXACT:
++        assert "EXACT fell back to RK4 (non-zero beta_eff)" in rm.diagnostics.notes
++
++
++# --- Randomized Hypothesis check for S-01 / S-02 boundedness and clamping ---
++
++@settings(max_examples=40, deadline=None)
++@given(
++    dt=st.one_of(
++        st.floats(min_value=1e-12, max_value=1e-6, allow_nan=False),
++        st.floats(min_value=0.01, max_value=500.0, allow_nan=False),
++    ),
++    E0=st.lists(st.floats(min_value=0.05, max_value=0.95, allow_nan=False), min_size=6, max_size=6),
++    B0=st.lists(st.floats(min_value=0.05, max_value=0.95, allow_nan=False), min_size=6, max_size=6),
++    P0=st.floats(min_value=0.0, max_value=1.0, allow_nan=False),
++    u=st.lists(st.floats(min_value=0.0, max_value=0.9, allow_nan=False), min_size=6, max_size=6),
++    tau_b=st.floats(min_value=0.5, max_value=100.0, allow_nan=False),
++    alpha_up=st.floats(min_value=0.0, max_value=0.5, allow_nan=False),
++    alpha_down=st.floats(min_value=0.001, max_value=0.2, allow_nan=False),
++)
++def test_s01_s02_exact_step_always_bounded_no_clip_when_initialized_inside_clamps(
++    dt: float, E0: list[float], B0: list[float], P0: float, u: list[float],
++    tau_b: float, alpha_up: float, alpha_down: float,
++) -> None:
++    """EXACT with exponential midpoints stays finite, bounded, and unclipped when E0/B0/attractor stay in clamps."""
++    base_cfg = BaselineConfig(
++        policy=BaselinePolicy.GATED_SLOW_EMA,
++        tau_B=np.full(6, tau_b),
++        min_dwell_time=0.0,
++        min_displacement=0.05,
++        clamp_min=0.05,
++        clamp_max=0.95,
++    )
++    esc_cfg = EscalationConfig(alpha_up=alpha_up, alpha_down=alpha_down)
++    diag = IntegrationDiagnostics()
++    E1, B1, P1 = integrate_step(
++        np.asarray(E0), np.asarray(B0), np.array([P0]), dt, np.asarray(u),
++        ArchitectureType.B1, 0, True, True, 10.0,
++        PrimaryConfig(), base_cfg, esc_cfg,
++        BoundaryPolicy.CLAMPED_BASELINE, IntegrationMethod.EXACT, diag,
++    )
++    assert np.all(np.isfinite(E1)) and np.all((E1 >= 0.0) & (E1 <= 1.0))
++    assert np.all(np.isfinite(B1)) and np.all((B1 >= 0.05) & (B1 <= 0.95))
++    assert np.all(np.isfinite(P1)) and np.all((P1 >= 0.0) & (P1 <= 1.0))
++    assert diag.non_finite_events == 0
++    if np.all(np.asarray(u) == 0.0):
++        # Without positive forcing, E_mid stays inside [0.05, 0.95], so B_next cannot exit clamps
++        assert diag.clip_events == 0
+diff --git a/tests/test_p3_bounded_hill_default.py b/tests/test_p3_bounded_hill_default.py
+index 1bcb471..e7be434 100644
+--- a/tests/test_p3_bounded_hill_default.py
++++ b/tests/test_p3_bounded_hill_default.py
+@@ -73,12 +73,25 @@ def test_p3_original_and_all_four_laws_selectable() -> None:
+ 
+ 
+ def test_p3_historical_scripts_explicitly_pinned_to_original() -> None:
+-    """Historical ORIGINAL experiment scripts declare ModulationLaw.ORIGINAL explicitly."""
++    """Every experiment EscalationConfig passing mod_lambda/mod_kappa explicitly declares modulation_law."""
++    import ast
++
+     for rel in (
+         "experiments/feedback_stability.py",
+         "experiments/timestep_analysis.py",
+         "experiments/history_experiments.py",
+         "experiments/architecture_comparison.py",
++        "experiments/sensitivity_analysis.py",
+     ):
+         text = (LAB_ROOT / rel).read_text(encoding="utf-8")
+         assert "ModulationLaw.ORIGINAL" in text, f"{rel} missing explicit ORIGINAL pin"
++
++    for path in sorted((LAB_ROOT / "experiments").glob("*.py")):
++        tree = ast.parse(path.read_text(encoding="utf-8"))
++        for node in ast.walk(tree):
++            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "EscalationConfig":
++                kw_names = {k.arg for k in node.keywords if k.arg}
++                if ("mod_lambda" in kw_names or "mod_kappa" in kw_names) and "modulation_law" not in kw_names:
++                    raise AssertionError(
++                        f"{path.name}:{node.lineno} passes mod_lambda/mod_kappa without explicit modulation_law"
++                    )

@@ -1,0 +1,4 @@
+# file: /app/applet/emo-ai-lab-p1p4/src/emo_ai/provenance.py
+# hypothesis_version: 6.177.1
+
+[0.25, 0.5, 0.85, 1.0, 'binary_trusted_only', 'confidence', 'external_observed', 'human_corroborated', 'max_uncertainty', 'min_confidence', 'min_quality', 'model_generated', 'quality', 'raw_appraisal', 'self_appraisal', 'sensor', 'significance', 'strict_corroborated', 'subject_reported', 'synthetic', 'tool_log', 'uncertainty', 'unfiltered_control']

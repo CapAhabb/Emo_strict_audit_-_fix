@@ -1,0 +1,4 @@
+# file: /tmp/d005_venv/bin/pytest
+# hypothesis_version: 6.177.1
+
+['.exe', '__main__']

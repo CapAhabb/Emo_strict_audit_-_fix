@@ -1,0 +1,4 @@
+# file: /app/applet/emo-ai-lab-p1p4/src/emo_ai/escalation.py
+# hypothesis_version: 6.177.1
+
+[0.003, 0.005, 0.08, 0.2, 0.25, 0.3, 0.35, 0.5, 0.55, 0.6, 0.85, 1.0, 1.4, 1.5, 2.0, 5.0, 10.0, 'bounded_hill', 'delta_kappa_max', 'delta_lambda_max', 'exp_saturating', 'michaelis_menten', 'mod_kappa', 'mod_lambda', 'mode1_coupling', 'original', 'theta_rel', 'weights', 'weights must be >= 0']

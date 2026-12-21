@@ -1,0 +1,170 @@
+commit 29f413806e534f540b08b7a56b441e13dd3288c1 (HEAD -> p1-p4-stabilization, tag: p1-p4-handoff-complete)
+Author:     Emo-AI Stabilization <emolab@local>
+AuthorDate: Mon Dec 21 16:33:56 2026 +0000
+Commit:     Emo-AI Stabilization <emolab@local>
+CommitDate: Mon Dec 21 16:33:56 2026 +0000
+
+    docs: add P1-P4 audit handoff report and verification lineage
+
+ .../stabilization/P1_P4_AUDIT_HANDOFF.md           | 137 +++++++++++++++++++++
+ 1 file changed, 137 insertions(+)
+
+commit 61d64dc62bad034f9bfb8aff8d819838954d1a22 (tag: p4-permission-gated-escalation)
+Author:     Emo-AI Stabilization <emolab@local>
+AuthorDate: Mon Dec 21 16:30:29 2026 +0000
+Commit:     Emo-AI Stabilization <emolab@local>
+CommitDate: Mon Dec 21 16:30:29 2026 +0000
+
+    P4: active corroborated escalation gate and dual-channel impulse isolation
+
+ MATHEMATICAL_SPECIFICATION.md                |  18 ++-
+ README.md                                    |   6 +
+ change_control/rollback/PRE_P4.bundle        | Bin 0 -> 4593139 bytes
+ change_control/rollback/PRE_P4.bundle.sha256 |   1 +
+ src/emo_ai/integration.py                    |  53 ++++----
+ src/emo_ai/provenance.py                     |   3 +-
+ src/emo_ai/simulation.py                     |   6 +-
+ tests/test_p4_permission_gated_escalation.py | 184 +++++++++++++++++++++++++++
+ 8 files changed, 241 insertions(+), 30 deletions(-)
+
+commit b2a7f00fcaff21019fd5368521f658b4c91bd196 (tag: p3-bounded-hill-default)
+Author:     Emo-AI Stabilization <emolab@local>
+AuthorDate: Mon Dec 21 16:26:33 2026 +0000
+Commit:     Emo-AI Stabilization <emolab@local>
+CommitDate: Mon Dec 21 16:26:33 2026 +0000
+
+    P3: promote BOUNDED_HILL default (3.2x cap) and pin legacy experiments to ORIGINAL
+
+ change_control/rollback/PRE_P3.bundle        | Bin 0 -> 3437917 bytes
+ change_control/rollback/PRE_P3.bundle.sha256 |   1 +
+ configs/escalation_axis.yaml                 |   8 ++-
+ configs/escalation_directional.yaml          |   8 ++-
+ configs/escalation_global.yaml               |   8 ++-
+ configs/escalation_hybrid.yaml               |   8 ++-
+ experiments/architecture_comparison.py       |   9 ++-
+ experiments/feedback_stability.py            |  12 ++--
+ experiments/history_experiments.py           |   6 +-
+ experiments/timestep_analysis.py             |   6 +-
+ src/emo_ai/escalation.py                     |   2 +-
+ tests/test_configs_and_counterexamples.py    |   9 ++-
+ tests/test_p3_bounded_hill_default.py        |  84 +++++++++++++++++++++++++++
+ 13 files changed, 139 insertions(+), 22 deletions(-)
+
+commit cd9237379f40e156baa563413dc06d387bbb3b44 (tag: p2-baseline-clamps)
+Author:     Emo-AI Stabilization <emolab@local>
+AuthorDate: Mon Dec 21 16:23:31 2026 +0000
+Commit:     Emo-AI Stabilization <emolab@local>
+CommitDate: Mon Dec 21 16:23:31 2026 +0000
+
+    P2: hard adaptive baseline clamps and CLAMPED_BASELINE defaults
+
+ change_control/rollback/PRE_P2.bundle        | Bin 0 -> 2287816 bytes
+ change_control/rollback/PRE_P2.bundle.sha256 |   1 +
+ src/emo_ai/baselines.py                      |   9 +++
+ src/emo_ai/integration.py                    |  22 ++++--
+ src/emo_ai/simulation.py                     |  29 ++++++-
+ tests/test_directive_006_batch1.py           |   6 +-
+ tests/test_p2_baseline_clamps.py             | 108 +++++++++++++++++++++++++++
+ 7 files changed, 161 insertions(+), 14 deletions(-)
+
+commit 4ba83445d3a89e8fb22ec93125ff4447bf27aa04 (tag: p1-exact-exponential)
+Author:     Emo-AI Stabilization <emolab@local>
+AuthorDate: Mon Dec 21 16:20:32 2026 +0000
+Commit:     Emo-AI Stabilization <emolab@local>
+CommitDate: Mon Dec 21 16:20:32 2026 +0000
+
+    P1: closed-form frozen-coefficient exponential P/B updates in EXACT
+
+ change_control/rollback/PRE_P1.bundle        | Bin 0 -> 1142318 bytes
+ change_control/rollback/PRE_P1.bundle.sha256 |   1 +
+ src/emo_ai/integration.py                    |  79 ++++++++++++++--
+ tests/test_p1_exact_exponential.py           | 131 +++++++++++++++++++++++++++
+ 4 files changed, 202 insertions(+), 9 deletions(-)
+
+commit 6a900fb6e6c4b1dae6806670c291e5179285dc94 (tag: pre-p1p4-baseline-6847a3bc, main)
+Author:     Emo-AI Stabilization <emolab@local>
+AuthorDate: Mon Dec 21 16:17:26 2026 +0000
+Commit:     Emo-AI Stabilization <emolab@local>
+CommitDate: Mon Dec 21 16:17:26 2026 +0000
+
+    baseline: D006.1 Batch 1 (engine_sha256=6847a3bc70e17ee9)
+
+ .gitignore                                         |    4 +
+ EXCITATION_PROTOCOL_DESIGN.md                      |   73 +
+ EXPERIMENT_DIRECTIVE_002_BASELINE.md               |  101 +
+ EXPERIMENT_PROTOCOL.md                             |   46 +
+ EXPERIMENT_REPORT.md                               |  212 +
+ EXPERIMENT_REPORT_002.md                           |   69 +
+ EXPERIMENT_REPORT_003.md                           |  164 +
+ FEEDBACK_STABILITY_ANALYSIS.md                     |   66 +
+ MATHEMATICAL_SPECIFICATION.md                      |  123 +
+ PARAMETER_IDENTIFIABILITY_ANALYSIS.md              |   62 +
+ README.md                                          |   70 +
+ SPECIFICATION_AUDIT.md                             |   87 +
+ configs/baseline.yaml                              |   14 +
+ configs/escalation_axis.yaml                       |   18 +
+ configs/escalation_directional.yaml                |   18 +
+ configs/escalation_global.yaml                     |   18 +
+ configs/escalation_hybrid.yaml                     |   26 +
+ configs/experiments/directive_003.yaml             |   80 +
+ experiments/__init__.py                            |    1 +
+ experiments/architecture_comparison.py             |  199 +
+ experiments/cli.py                                 |   79 +
+ experiments/d003_exp_a_initial_conditions.py       |  365 ++
+ experiments/d003_exp_b_stability_surface.py        |  302 ++
+ experiments/d003_exp_c_protocol_opt.py             |  328 ++
+ experiments/d003_exp_d_identifiability_levels.py   |  232 ++
+ experiments/excitation_protocols.py                |  148 +
+ experiments/feedback_stability.py                  |  249 ++
+ experiments/history_experiments.py                 |  182 +
+ experiments/identifiability_analysis.py            |  422 ++
+ experiments/scenarios.py                           |  264 ++
+ experiments/sensitivity_analysis.py                |  126 +
+ experiments/timestep_analysis.py                   |   96 +
+ pyproject.toml                                     |   27 +
+ requirements.lock.txt                              |   23 +
+ requirements.txt                                   |    7 +
+ .../counterexamples/ce_stiff_euler_clipping.json   |   23 +
+ .../ce_unfiltered_self_reinforcement.json          |   23 +
+ .../metrics/20261218T014733Z_951911_scenarios.json |  964 +++++
+ ...20261218T014856Z_ec2873_history_experiment.json |  174 +
+ .../20261218T014941Z_1b6dae_timestep_analysis.json |  206 +
+ ...015036Z_5cd3b6_sensitivity_identifiability.json |  122 +
+ ...218T015430Z_8a9eb9_architecture_comparison.json |  249 ++
+ results/metrics/d002_feedback_stability.json       |  505 +++
+ results/metrics/d002_identifiability_2x2.json      | 4347 ++++++++++++++++++++
+ results/metrics/d003_exp_a_initial_conditions.json | 1399 +++++++
+ results/metrics/d003_exp_b_stability_surface.json  |  528 +++
+ results/metrics/d003_exp_c_protocol_opt.json       | 3215 +++++++++++++++
+ .../metrics/d003_exp_d_identifiability_levels.json |  661 +++
+ results/plots/20261218T014848Z_subject_a_vs_b.png  |  Bin 0 -> 162566 bytes
+ results/plots/d002_feedback_stability.png          |  Bin 0 -> 231137 bytes
+ results/plots/d002_identifiability_2x2.png         |  Bin 0 -> 120554 bytes
+ results/plots/d003_exp_a_initial_conditions.png    |  Bin 0 -> 80416 bytes
+ results/plots/d003_exp_b_stability_surface.png     |  Bin 0 -> 163780 bytes
+ results/plots/d003_exp_c_protocol_opt.png          |  Bin 0 -> 125128 bytes
+ .../plots/d003_exp_d_identifiability_levels.png    |  Bin 0 -> 144614 bytes
+ src/emo_ai/__init__.py                             |   59 +
+ src/emo_ai/baselines.py                            |   78 +
+ src/emo_ai/coordinates.py                          |  121 +
+ src/emo_ai/escalation.py                           |  251 ++
+ src/emo_ai/integration.py                          |  210 +
+ src/emo_ai/metrics.py                              |   61 +
+ src/emo_ai/primary_dynamics.py                     |   72 +
+ src/emo_ai/provenance.py                           |  127 +
+ src/emo_ai/simulation.py                           |  258 ++
+ src/emo_ai/state.py                                |  121 +
+ tests/test_baselines.py                            |   32 +
+ tests/test_configs_and_counterexamples.py          |  139 +
+ tests/test_coordinates.py                          |   78 +
+ tests/test_directive_002.py                        |  201 +
+ tests/test_directive_003.py                        |  172 +
+ tests/test_directive_006_batch1.py                 |  347 ++
+ tests/test_escalation.py                           |   79 +
+ tests/test_numerical_stability.py                  |   66 +
+ tests/test_primary_dynamics.py                     |   47 +
+ tests/test_properties.py                           |   73 +
+ tests/test_provenance.py                           |   47 +
+ tests/test_state_integrity.py                      |   42 +
+ tests/test_stateful_sequences.py                   |   72 +
+ 78 files changed, 19470 insertions(+)

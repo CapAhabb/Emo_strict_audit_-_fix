@@ -1,0 +1,6 @@
+{
+  "name": "Emo-AI",
+  "description": "Emo-AI repository viewer, audit reports, source archive downloads, and simulation workspace.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,26 @@
+architecture: "C"
+spec_version: "0.1-audit-aligned"
+dt: 1.0
+integration_method: "rk4"
+boundary_policy: "strict_exact"
+provenance_policy: "strict_corroborated"
+primary:
+  lambda_0: [0.05, 0.05, 0.05, 0.05, 0.05, 0.05]
+  kappa_0: [0.20, 0.20, 0.20, 0.20, 0.20, 0.20]
+escalation:
+  alpha_up: 0.08
+  alpha_down: 0.005
+  alpha_down_mode1: 0.003
+  theta_rel: [0.30, 0.30, 0.30, 0.30, 0.30, 0.30]
+  power_p: 1.5
+  shock_eta: 0.20
+  coincidence_gamma: 0.25
+  mod_lambda: [2.0, 2.0, 2.0, 2.0, 2.0, 2.0]
+  mod_kappa: [1.5, 1.5, 1.5, 1.5, 1.5, 1.5]
+  theta_on: 0.50
+  theta_off: 0.20
+  theta_crit: 0.85
+  dwell_enter: 5.0
+  dwell_exit: 10.0
+  mode1_lambda_scale: 0.55
+  mode1_kappa_scale: 1.40

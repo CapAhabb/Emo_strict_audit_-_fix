@@ -1,0 +1,4 @@
+# file: /app/applet/emo-ai-lab-p1p4/src/emo_ai/integration.py
+# hypothesis_version: 6.177.1
+
+[-1e-12, 1e-12, 1e-10, 1e-08, 0.5, 1.0, 2.0, 6.0, 'RK45', 'euler', 'exact', 'rk4', 'rk45']

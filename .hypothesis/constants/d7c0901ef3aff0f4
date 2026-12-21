@@ -1,0 +1,4 @@
+# file: /app/applet/emo-ai-lab-p1p4/src/emo_ai/coordinates.py
+# hypothesis_version: 6.177.1
+
+[1e-15, 1e-06, 0.05, 0.95, 1.0, 'B', 'E', 'clamped_baseline', 'epsilon_regularized', 'strict_exact']
