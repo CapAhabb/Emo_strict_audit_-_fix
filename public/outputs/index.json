@@ -1,5 +1,45 @@
 [
   {
+    "id": "p8-d31a5866-audit-report",
+    "label": "P8 Audit Report (d31a5866 on P5–P7 5a5ca602)",
+    "path": "outputs/EMO_AI_P8_D31A5866_AUDIT_REPORT.md",
+    "filename": "EMO_AI_P8_D31A5866_AUDIT_REPORT.md",
+    "url": "/outputs/EMO_AI_P8_D31A5866_AUDIT_REPORT.md",
+    "mime": "text/markdown;charset=utf-8"
+  },
+  {
+    "id": "p5-p8-item1-inspection-report",
+    "label": "P5–P8 & P8 Persistence Inspection Report (Read-Only, p5-p8-implementation)",
+    "path": "outputs/EMO_AI_P5_P8_INSPECTION_REPORT.md",
+    "filename": "EMO_AI_P5_P8_INSPECTION_REPORT.md",
+    "url": "/outputs/EMO_AI_P5_P8_INSPECTION_REPORT.md",
+    "mime": "text/markdown;charset=utf-8"
+  },
+  {
+    "id": "emo-ai-chronological-timeline",
+    "label": "Chronological Git Repository — Timeline & Branch Map (21 tags, 6 branches)",
+    "path": "outputs/EMO_AI_CHRONOLOGICAL_TIMELINE.md",
+    "filename": "EMO_AI_CHRONOLOGICAL_TIMELINE.md",
+    "url": "/outputs/EMO_AI_CHRONOLOGICAL_TIMELINE.md",
+    "mime": "text/markdown;charset=utf-8"
+  },
+  {
+    "id": "emo-ai-chronological-git-log",
+    "label": "Chronological Git Repository — Full Graph Log & Diffstat",
+    "path": "outputs/EMO_AI_CHRONOLOGICAL_GIT_LOG.txt",
+    "filename": "EMO_AI_CHRONOLOGICAL_GIT_LOG.txt",
+    "url": "/outputs/EMO_AI_CHRONOLOGICAL_GIT_LOG.txt",
+    "mime": "text/plain;charset=utf-8"
+  },
+  {
+    "id": "emo-ai-chronological-sha256",
+    "label": "Chronological Git Repository — SHA-256 Receipt",
+    "path": "outputs/EMO_AI_CHRONOLOGICAL_SHA256.txt",
+    "filename": "EMO_AI_CHRONOLOGICAL_SHA256.txt",
+    "url": "/outputs/EMO_AI_CHRONOLOGICAL_SHA256.txt",
+    "mime": "text/plain;charset=utf-8"
+  },
+  {
     "id": "p1-p4-strict-audit-report",
     "label": "P1–P4 Strict Re-Audit & Remediation Report (153/153 passing)",
     "path": "outputs/EMO_AI_P1_P4_STRICT_AUDIT_REPORT.md",

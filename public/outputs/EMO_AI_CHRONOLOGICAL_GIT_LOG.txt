@@ -1,0 +1,366 @@
+* commit 99f0c13053c744afad32d8f41de9f762086abdc3 (tag: 21-p5-p8-proposal, p5-p8-proposal)
+| Author:     Emo-AI Stabilization <emolab@local>
+| AuthorDate: Mon Dec 21 18:05:00 2026 +0000
+| Commit:     Emo-AI Stabilization <emolab@local>
+| CommitDate: Mon Dec 21 18:05:00 2026 +0000
+| 
+|     docs(p5-p8): structured P5-P8 proposal (README, CHANGELOG, specs, decision log; zero code changes)
+| 
+|  proposals/p5_p8/CHANGELOG.md                      |  19 ++
+|  proposals/p5_p8/DECISION_LOG.md                   |  41 ++++
+|  .../p5_p8/EMO_AI_P5_P8_STABILIZATION_PROPOSAL.md  | 224 ++++++++++++++++++++
+|  proposals/p5_p8/README.md                         |  35 +++
+|  proposals/p5_p8/specs/P5_SPEC.md                  |  44 ++++
+|  proposals/p5_p8/specs/P6_SPEC.md                  |  34 +++
+|  proposals/p5_p8/specs/P7_SPEC.md                  |  33 +++
+|  proposals/p5_p8/specs/P8_SPEC.md                  |  46 ++++
+|  8 files changed, 476 insertions(+)
+| 
+* commit 3c8a6a4030cfd44e99d8bbc7b41956085c41b853 (tag: 20-p1-p4-strict-verified, p1-p4-strict-remediation)
+| Author:     Emo-AI Stabilization <emolab@local>
+| AuthorDate: Mon Dec 21 18:01:00 2026 +0000
+| Commit:     Emo-AI Stabilization <emolab@local>
+| CommitDate: Mon Dec 21 18:01:00 2026 +0000
+| 
+|     docs(strict-audit): add strict P1-P4 re-audit report and chronological TIMELINE.md
+| 
+|  TIMELINE.md                                       |  58 +++++++
+|  .../stabilization/P1_P4_STRICT_AUDIT_REPORT.md    | 159 ++++++++++++++++++++
+|  2 files changed, 217 insertions(+)
+| 
+* commit 43d7730a44fc5dc106781f1e1aefdc1d59de64c6 (tag: 19-p1-p4-strict-remediation)
+| Author:     Emo-AI Stabilization <emolab@local>
+| AuthorDate: Mon Dec 21 17:59:55 2026 +0000
+| Commit:     Emo-AI Stabilization <emolab@local>
+| CommitDate: Mon Dec 21 17:59:55 2026 +0000
+| 
+|     fix(strict-audit): resolve S-01..S-04 and D-01..D-04 within P1-P4 scope
+| 
+|  MATHEMATICAL_SPECIFICATION.md                     |  33 +-
+|  .../stabilization/P1_P4_AUDIT_HANDOFF.md          |   4 +-
+|  experiments/sensitivity_analysis.py               |   3 +-
+|  src/emo_ai/baselines.py                           |  19 +-
+|  src/emo_ai/coordinates.py                         |  10 +-
+|  src/emo_ai/escalation.py                          |  47 ++-
+|  src/emo_ai/integration.py                         |  27 +-
+|  src/emo_ai/primary_dynamics.py                    |   2 +-
+|  src/emo_ai/provenance.py                          |  14 +-
+|  tests/test_p1p4_strict_audit.py                   | 321 ++++++++++++++++++++
+|  tests/test_p3_bounded_hill_default.py             |  15 +-
+|  11 files changed, 448 insertions(+), 47 deletions(-)
+| 
+* commit 5481271d96f2b2ccfd3e414331aafc87d6aae1aa (tag: 18-p1-p4-handoff, p1-p4-stabilization)
+| Author:     Emo-AI Stabilization <emolab@local>
+| AuthorDate: Mon Dec 21 16:33:00 2026 +0000
+| Commit:     Emo-AI Stabilization <emolab@local>
+| CommitDate: Mon Dec 21 16:33:00 2026 +0000
+| 
+|     docs(p1-p4): add P1-P4 audit handoff report
+| 
+|  .../stabilization/P1_P4_AUDIT_HANDOFF.md          | 137 ++++++++++++++++++++
+|  1 file changed, 137 insertions(+)
+| 
+* commit 661a8bc2828407d6f3fc162f373dbcd39cb9394e (tag: 17-p4-permission-gated-escalation)
+| Author:     Emo-AI Stabilization <emolab@local>
+| AuthorDate: Mon Dec 21 16:30:00 2026 +0000
+| Commit:     Emo-AI Stabilization <emolab@local>
+| CommitDate: Mon Dec 21 16:30:00 2026 +0000
+| 
+|     fix(p4): active corroborated escalation gate and dual-channel impulse isolation
+| 
+|  MATHEMATICAL_SPECIFICATION.md                |  18 ++-
+|  README.md                                    |   6 +
+|  src/emo_ai/integration.py                    |  53 ++++---
+|  src/emo_ai/provenance.py                     |   3 +-
+|  src/emo_ai/simulation.py                     |   6 +-
+|  tests/test_p4_permission_gated_escalation.py | 184 +++++++++++++++++++++++++
+|  6 files changed, 240 insertions(+), 30 deletions(-)
+| 
+* commit 96503876f9fabd78809f10d9e57306b3a33fdb3b (tag: 16-p3-bounded-hill-default)
+| Author:     Emo-AI Stabilization <emolab@local>
+| AuthorDate: Mon Dec 21 16:27:00 2026 +0000
+| Commit:     Emo-AI Stabilization <emolab@local>
+| CommitDate: Mon Dec 21 16:27:00 2026 +0000
+| 
+|     fix(p3): promote BOUNDED_HILL default (3.2x ceiling) and pin legacy scripts to ORIGINAL
+| 
+|  configs/escalation_axis.yaml              |  8 ++-
+|  configs/escalation_directional.yaml       |  8 ++-
+|  configs/escalation_global.yaml            |  8 ++-
+|  configs/escalation_hybrid.yaml            |  8 ++-
+|  experiments/architecture_comparison.py    |  9 ++--
+|  experiments/feedback_stability.py         | 12 ++---
+|  experiments/history_experiments.py        |  6 ++-
+|  experiments/timestep_analysis.py          |  6 +--
+|  src/emo_ai/escalation.py                  |  2 +-
+|  tests/test_configs_and_counterexamples.py |  9 ++--
+|  tests/test_p3_bounded_hill_default.py     | 84 +++++++++++++++++++++++++++++
+|  11 files changed, 138 insertions(+), 22 deletions(-)
+| 
+* commit 63dd6f6e89d96e0237a740f7a3ca8bfcc45e20ff (tag: 15-p2-baseline-clamps)
+| Author:     Emo-AI Stabilization <emolab@local>
+| AuthorDate: Mon Dec 21 16:24:00 2026 +0000
+| Commit:     Emo-AI Stabilization <emolab@local>
+| CommitDate: Mon Dec 21 16:24:00 2026 +0000
+| 
+|     fix(p2): hard adaptive baseline clamps and CLAMPED_BASELINE defaults
+| 
+|  src/emo_ai/baselines.py            |   9 +++
+|  src/emo_ai/integration.py          |  22 ++++---
+|  src/emo_ai/simulation.py           |  29 ++++++++--
+|  tests/test_directive_006_batch1.py |   6 +-
+|  tests/test_p2_baseline_clamps.py   | 108 +++++++++++++++++++++++++++++++++++
+|  5 files changed, 160 insertions(+), 14 deletions(-)
+| 
+* commit 98e2e82146cfeff1d621d340111288ba468b1dbc (tag: 14-p1-exact-exponential)
+| Author:     Emo-AI Stabilization <emolab@local>
+| AuthorDate: Mon Dec 21 16:20:00 2026 +0000
+| Commit:     Emo-AI Stabilization <emolab@local>
+| CommitDate: Mon Dec 21 16:20:00 2026 +0000
+| 
+|     fix(p1): closed-form frozen-coefficient exponential P/B updates in EXACT
+| 
+|  src/emo_ai/integration.py          |  79 ++++++++++++++++++---
+|  tests/test_p1_exact_exponential.py | 131 +++++++++++++++++++++++++++++++++++
+|  2 files changed, 201 insertions(+), 9 deletions(-)
+| 
+* commit 2dc9e4ea2803925c8f58cbd65c605d0099c1fcb3 (HEAD -> main, tag: 13-emolab-002-stab-audit)
+| Author:     Emo-AI Archive <emolab@local>
+| AuthorDate: Mon Dec 21 16:08:00 2026 +0000
+| Commit:     Emo-AI Archive <emolab@local>
+| CommitDate: Mon Dec 21 16:08:00 2026 +0000
+| 
+|     audit(p1-p4): STAB-003..006 reports and EMOLAB-002 independent document audit
+| 
+|  .../EMOLAB_REPOSITORY_002_REPORT.md               | 38 ++++++++++
+|  .../INDEPENDENT_AUDIT_EMOLAB_002_P1_P4.md         | 80 +++++++++++++++++++++
+|  .../STAB_003_P1_EXACT_EXPONENTIAL.md              | 51 +++++++++++++
+|  .../STAB_004_P2_BASELINE_CLAMP_HEADROOM.md        | 62 ++++++++++++++++
+|  .../STAB_005_P3_BOUNDED_HILL_DEFAULT.md           | 70 ++++++++++++++++++
+|  .../STAB_006_P4_PERMISSION_GATED_ESCALATION.md    | 78 ++++++++++++++++++++
+|  6 files changed, 379 insertions(+)
+| 
+* commit ef6d471ec94adb814a512ea3c77f5292c2405ac2 (tag: 12-math-stabilization-playbook)
+| Author:     Emo-AI Archive <emolab@local>
+| AuthorDate: Mon Dec 21 14:46:00 2026 +0000
+| Commit:     Emo-AI Archive <emolab@local>
+| CommitDate: Mon Dec 21 14:46:00 2026 +0000
+| 
+|     docs(p1-p8-plan): math stabilization playbook (problem -> proposal -> defense)
+| 
+|  .../EMO_AI_MATH_STABILIZATION_PLAYBOOK.md         | 290 ++++++++++++++++++++
+|  1 file changed, 290 insertions(+)
+| 
+* commit 477374e1c287fbe35ef3fbc27d04a534a2884ab9 (tag: 11-repository-002)
+| Author:     Emo-AI Archive <emolab@local>
+| AuthorDate: Mon Dec 21 14:26:00 2026 +0000
+| Commit:     Emo-AI Archive <emolab@local>
+| CommitDate: Mon Dec 21 14:26:00 2026 +0000
+| 
+|     docs(repo-002): REPOSITORY-002 reconstruction report and checksum receipt
+| 
+|  change_control/EMO_AI_REPOSITORY_002.sha256.txt   |  8 +++++
+|  .../RECONSTRUCTION_REPORT_REPOSITORY_002.md       | 40 +++++++++++++++++++++
+|  2 files changed, 48 insertions(+)
+| 
+* commit 64e6febdf8a009523f03d6794623bb0b2c15b710 (tag: 10-directive-007)
+| Author:     Emo-AI Archive <emolab@local>
+| AuthorDate: Fri Dec 18 23:15:00 2026 +0000
+| Commit:     Emo-AI Archive <emolab@local>
+| CommitDate: Fri Dec 18 23:15:00 2026 +0000
+| 
+|     audit(d007): Directive 007 repository integrity audit (reports 1-7)
+| 
+|  ...IRECTIVE_007_01_REPOSITORY_INTEGRITY_REPORT.md | 105 ++++++++++++++++++++
+|  ...IVE_007_02_ARCHITECTURAL_CONSISTENCY_REPORT.md |  93 +++++++++++++++++
+|  .../DIRECTIVE_007_03_AUDIT_TRACEABILITY_MATRIX.md |  71 +++++++++++++
+|  .../DIRECTIVE_007_04_MISSING_DOCUMENT_REGISTER.md |  60 +++++++++++
+|  .../DIRECTIVE_007_05_CONTRADICTION_REGISTER.md    | 101 +++++++++++++++++++
+|  .../DIRECTIVE_007_06_PRIORITIZED_FINDINGS.md      |  53 ++++++++++
+|  .../DIRECTIVE_007_07_RECOMMENDED_NEXT_STEPS.md    |  67 +++++++++++++
+|  7 files changed, 550 insertions(+)
+| 
+* commit 794b60875501693d8c82d873a32879c4bd8cdb34 (tag: 09-repository-001)
+| Author:     Emo-AI Archive <emolab@local>
+| AuthorDate: Fri Dec 18 22:45:00 2026 +0000
+| Commit:     Emo-AI Archive <emolab@local>
+| CommitDate: Fri Dec 18 22:45:00 2026 +0000
+| 
+|     docs(repo-001): REPOSITORY-001 reconstruction report
+| 
+|  .../RECONSTRUCTION_REPORT_REPOSITORY_001.md       | 83 +++++++++++++++++++++
+|  1 file changed, 83 insertions(+)
+| 
+* commit 2bf4c03a524d141c6133ad046c83c337c07bf095 (tag: 08-directive-006-1-batch1, directive-006-1-batch1)
+| Author:     Emo-AI Archive <emolab@local>
+| AuthorDate: Fri Dec 18 22:15:00 2026 +0000
+| Commit:     Emo-AI Archive <emolab@local>
+| CommitDate: Fri Dec 18 22:15:00 2026 +0000
+| 
+|     fix(d006.1-batch1): Batch 1 implementation, regression tests, and execution report
+| 
+|  .../DIRECTIVE_006_1_BATCH1_EXECUTION_REPORT.md    | 201 ++++++++++++
+|  src/emo_ai/integration.py                         |  59 +++-
+|  src/emo_ai/simulation.py                          |  10 +-
+|  tests/test_directive_006_batch1.py                | 347 ++++++++++++++++++++
+|  4 files changed, 597 insertions(+), 20 deletions(-)
+| 
+* commit 833e50c4899ae3236beb043d99273e41f6e116ac (tag: 07-directive-006)
+| Author:     Emo-AI Archive <emolab@local>
+| AuthorDate: Fri Dec 18 21:45:00 2026 +0000
+| Commit:     Emo-AI Archive <emolab@local>
+| CommitDate: Fri Dec 18 21:45:00 2026 +0000
+| 
+|     audit(d006): Directive 006 correction plan
+| 
+|  .../DIRECTIVE_006_CORRECTION_PLAN.md              | 123 ++++++++++++++++++++
+|  1 file changed, 123 insertions(+)
+| 
+* commit da119e2909c146969c642c2265967687336f1c5b (tag: 06-directive-005-1)
+| Author:     Emo-AI Archive <emolab@local>
+| AuthorDate: Fri Dec 18 21:15:00 2026 +0000
+| Commit:     Emo-AI Archive <emolab@local>
+| CommitDate: Fri Dec 18 21:15:00 2026 +0000
+| 
+|     audit(d005.1): Directive 005.1 read-only re-audit (parts 1-4, final report, bundle)
+| 
+|  .../DIRECTIVE_005_1_COMPLETE_BUNDLE.md            | 1309 +++++++++++++++++++
+|  .../DIRECTIVE_005_1_PART_1_BASELINE.md            |  188 +++
+|  .../DIRECTIVE_005_1_PART_2_DEFECT_REASSESSMENT.md |  329 +++++
+|  ...RECTIVE_005_1_PART_3_NUMERICAL_VERIFICATION.md |  327 +++++
+|  ...ECTIVE_005_1_PART_4_OBSERVER_VALIDITY_REPRO.md |  122 ++
+|  .../DIRECTIVE_005_1_REAUDIT_REPORT.md             |  292 +++++
+|  6 files changed, 2567 insertions(+)
+| 
+* commit c683d595580d50e21b75d9e2fb964c38fc0a6cb9 (tag: 05-directive-005)
+| Author:     Emo-AI Archive <emolab@local>
+| AuthorDate: Fri Dec 18 20:40:00 2026 +0000
+| Commit:     Emo-AI Archive <emolab@local>
+| CommitDate: Fri Dec 18 20:40:00 2026 +0000
+| 
+|     audit(d005): Directive 005 observer architecture and integrity audit
+| 
+|  .../DIRECTIVE_005_OBSERVER_AND_INTEGRITY_AUDIT.md | 223 ++++++++++++++++++++
+|  1 file changed, 223 insertions(+)
+| 
+* commit e27ed5eeeb0d3dda9e37b75b384527f00ef53ef0 (tag: 04-directive-004)
+| Author:     Emo-AI Archive <emolab@local>
+| AuthorDate: Fri Dec 18 20:10:00 2026 +0000
+| Commit:     Emo-AI Archive <emolab@local>
+| CommitDate: Fri Dec 18 20:10:00 2026 +0000
+| 
+|     audit(d004): Directive 004 simulation orchestration and execution audit
+| 
+|  .../DIRECTIVE_004_SIMULATION_AUDIT.md             | 418 ++++++++++++++++++++
+|  1 file changed, 418 insertions(+)
+| 
+* commit 94a11991036781093d7eeb9402cfd469720e6029 (tag: 03-directive-003, directive-003)
+| Author:     Emo-AI Archive <emolab@local>
+| AuthorDate: Fri Dec 18 19:48:00 2026 +0000
+| Commit:     Emo-AI Archive <emolab@local>
+| CommitDate: Fri Dec 18 19:48:00 2026 +0000
+| 
+|     feat(d003): Directive 003 escalation/dynamics code, experiments, results, and report
+| 
+|  EXPERIMENT_REPORT_003.md                          |  164 +
+|  audits/directive_003/EXPERIMENT_REPORT_003.md     |  164 +
+|  configs/experiments/directive_003.yaml            |   80 +
+|  experiments/d003_exp_a_initial_conditions.py      |  365 +++
+|  experiments/d003_exp_b_stability_surface.py       |  302 ++
+|  experiments/d003_exp_c_protocol_opt.py            |  328 ++
+|  experiments/d003_exp_d_identifiability_levels.py  |  232 ++
+|  .../metrics/d003_exp_a_initial_conditions.json    | 1399 ++++++++
+|  results/metrics/d003_exp_b_stability_surface.json |  528 +++
+|  results/metrics/d003_exp_c_protocol_opt.json      | 3215 +++++++++++++++++++
+|  .../d003_exp_d_identifiability_levels.json        |  661 ++++
+|  results/plots/d003_exp_a_initial_conditions.png   |  Bin 0 -> 80416 bytes
+|  results/plots/d003_exp_b_stability_surface.png    |  Bin 0 -> 163780 bytes
+|  results/plots/d003_exp_c_protocol_opt.png         |  Bin 0 -> 125128 bytes
+|  .../plots/d003_exp_d_identifiability_levels.png   |  Bin 0 -> 144614 bytes
+|  src/emo_ai/escalation.py                          |    9 +-
+|  tests/test_directive_003.py                       |  172 +
+|  17 files changed, 7617 insertions(+), 2 deletions(-)
+| 
+* commit 281007c9129b5f17ed3b9f8ce0abd5dd49edd41b (tag: 02-directive-001-002)
+| Author:     Emo-AI Archive <emolab@local>
+| AuthorDate: Fri Dec 18 02:38:00 2026 +0000
+| Commit:     Emo-AI Archive <emolab@local>
+| CommitDate: Fri Dec 18 02:38:00 2026 +0000
+| 
+|     feat(d001-d002): baseline engine, configs, experiments, results, and D001-D002 reports
+| 
+|  EXCITATION_PROTOCOL_DESIGN.md                     |   73 +
+|  EXPERIMENT_DIRECTIVE_002_BASELINE.md              |  101 +
+|  EXPERIMENT_PROTOCOL.md                            |   46 +
+|  EXPERIMENT_REPORT.md                              |  212 +
+|  EXPERIMENT_REPORT_002.md                          |   69 +
+|  FEEDBACK_STABILITY_ANALYSIS.md                    |   66 +
+|  PARAMETER_IDENTIFIABILITY_ANALYSIS.md             |   62 +
+|  configs/baseline.yaml                             |   14 +
+|  configs/escalation_axis.yaml                      |   18 +
+|  configs/escalation_directional.yaml               |   18 +
+|  configs/escalation_global.yaml                    |   18 +
+|  configs/escalation_hybrid.yaml                    |   26 +
+|  experiments/__init__.py                           |    1 +
+|  experiments/architecture_comparison.py            |  199 +
+|  experiments/cli.py                                |   79 +
+|  experiments/excitation_protocols.py               |  148 +
+|  experiments/feedback_stability.py                 |  249 ++
+|  experiments/history_experiments.py                |  182 +
+|  experiments/identifiability_analysis.py           |  422 ++
+|  experiments/scenarios.py                          |  264 ++
+|  experiments/sensitivity_analysis.py               |  126 +
+|  experiments/timestep_analysis.py                  |   96 +
+|  pyproject.toml                                    |   27 +
+|  requirements.lock.txt                             |   23 +
+|  requirements.txt                                  |    7 +
+|  .../counterexamples/ce_stiff_euler_clipping.json  |   23 +
+|  .../ce_unfiltered_self_reinforcement.json         |   23 +
+|  .../20261218T014733Z_951911_scenarios.json        |  964 ++++
+|  ...0261218T014856Z_ec2873_history_experiment.json |  174 +
+|  ...20261218T014941Z_1b6dae_timestep_analysis.json |  206 +
+|  ...15036Z_5cd3b6_sensitivity_identifiability.json |  122 +
+|  ...18T015430Z_8a9eb9_architecture_comparison.json |  249 ++
+|  results/metrics/d002_feedback_stability.json      |  505 +++
+|  results/metrics/d002_identifiability_2x2.json     | 4347 +++++++++++++++++++
+|  results/plots/20261218T014848Z_subject_a_vs_b.png |  Bin 0 -> 162566 bytes
+|  results/plots/d002_feedback_stability.png         |  Bin 0 -> 231137 bytes
+|  results/plots/d002_identifiability_2x2.png        |  Bin 0 -> 120554 bytes
+|  src/emo_ai/__init__.py                            |   59 +
+|  src/emo_ai/baselines.py                           |   78 +
+|  src/emo_ai/coordinates.py                         |  121 +
+|  src/emo_ai/escalation.py                          |  246 ++
+|  src/emo_ai/integration.py                         |  181 +
+|  src/emo_ai/metrics.py                             |   61 +
+|  src/emo_ai/primary_dynamics.py                    |   72 +
+|  src/emo_ai/provenance.py                          |  127 +
+|  src/emo_ai/simulation.py                          |  258 ++
+|  src/emo_ai/state.py                               |  121 +
+|  tests/test_baselines.py                           |   32 +
+|  tests/test_configs_and_counterexamples.py         |  139 +
+|  tests/test_coordinates.py                         |   78 +
+|  tests/test_directive_002.py                       |  201 +
+|  tests/test_escalation.py                          |   79 +
+|  tests/test_numerical_stability.py                 |   66 +
+|  tests/test_primary_dynamics.py                    |   47 +
+|  tests/test_properties.py                          |   73 +
+|  tests/test_provenance.py                          |   47 +
+|  tests/test_state_integrity.py                     |   42 +
+|  tests/test_stateful_sequences.py                  |   72 +
+|  58 files changed, 11359 insertions(+)
+| 
+* commit 019658c9d93fa7f6be34226ed318e40b1b6af3c9 (tag: 01-spec-and-theory)
+  Author:     Emo-AI Archive <emolab@local>
+  AuthorDate: Fri Dec 18 01:42:00 2026 +0000
+  Commit:     Emo-AI Archive <emolab@local>
+  CommitDate: Fri Dec 18 01:42:00 2026 +0000
+  
+      docs: canonical v0.1 specification, theoretical notes, and spec audit
+  
+   .gitignore                                        |   6 +
+   MATHEMATICAL_SPECIFICATION.md                     | 123 +++++
+   README.md                                         |  70 +++
+   SPECIFICATION_AUDIT.md                            |  87 +++
+   .../Emo_AI_Master_Detail_Specification_v0.1.pdf   | Bin 0 -> 472854 bytes
+   .../THEORETICAL_ARCHITECTURE_NOTES_2026-12-17.md  | 563 ++++++++++++++++++++
+   6 files changed, 849 insertions(+)

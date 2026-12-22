@@ -1,1 +1,10 @@
-[]
+[
+  "wrapper/tests/test_wrapper.py::test_adapter_read_only_on_engine_state",
+  "wrapper/tests/test_wrapper.py::test_cli_bridge_and_replay_determinism",
+  "wrapper/tests/test_wrapper.py::test_event_validation_errors",
+  "wrapper/tests/test_wrapper.py::test_fuzz_reproducibility_and_scenarios",
+  "wrapper/tests/test_wrapper.py::test_info_and_p8_capability_detection",
+  "wrapper/tests/test_wrapper.py::test_init_session_and_baseline_retrieval",
+  "wrapper/tests/test_wrapper.py::test_opposing_activation_never_cancels",
+  "wrapper/tests/test_wrapper.py::test_step_continuity_and_provenance_gate"
+]
