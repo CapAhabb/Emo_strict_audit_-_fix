@@ -1,6 +1,6 @@
 # P5–P7 Coordinate Independence and Provenance-Gate Correction
 
-**Status:** Implementation and focused regression verified.
+**Status:** Implementation and focused regression verified; full-suite completion is not claimed.
 **Working branch:** `p5-p7-coordinate-independence`
 **Source baseline:** `main` at `69a3727a96120fe2c05f744243f1327e8d4ae77b`; implementation copied from the repository's `emo-ai-lab-p1p4/` snapshot into a new `emo-ai-lab-p5-p7/` working directory. The existing P1–P4 directory and main branch files are not modified.
 
@@ -42,9 +42,10 @@ The test is run for all six possible input coordinates and all four integration 
 
 ## 5. Focused verification
 
-- Coordinate-independence, mixed-event provenance, and P5 baseline-dwell regression group: **75 passed** (including B3 rejection of scalar escalation and baseline permission gates).
+- Coordinate-independence, mixed-event provenance, and P5 baseline-dwell regression group: **80 passed** (including B3 rejection of scalar escalation and baseline permission gates, plus P1 EXACT B2/B3 integration regressions).
 - `git diff --check`: passed.
 - `compileall` over source and tests after the final B3 permission-shape guards: passed.
+- The broader suite was started but not completed; no full-suite pass claim is made.
 - Engine fingerprint: `0c4d284dde786a21` (Python 3.14.10; NumPy 2.4.6; SciPy 1.17.1; pytest 8.4.2; Hypothesis 6.177.1).
 
 ## 6. Scope and preservation
