@@ -43,6 +43,8 @@ class EmoState:
     dwell_on_time: float = 0.0
     dwell_off_time: float = 0.0
     baseline_dwell_time: NDArray[np.float64] | float = 0.0
+    p8_level: NDArray[np.int64] | list[int] | tuple[int, ...] = field(default_factory=lambda: np.zeros(6, dtype=np.int64))
+    p8_high_dwell_time: NDArray[np.float64] | float = 0.0
     epoch: int = 0
     sequence: int = 0
 
@@ -71,7 +73,20 @@ class EmoState:
         object.__setattr__(self, "E", e_arr)
         object.__setattr__(self, "B", b_arr)
         object.__setattr__(self, "P", p_arr)
+        p8_level = np.asarray(self.p8_level, dtype=np.int64)
+        if p8_level.shape != (6,) or np.any(p8_level < 0) or np.any(p8_level > 2):
+            raise ValueError("p8_level must be an integer shape (6,) vector with values in {0, 1, 2}")
+        raw_level = np.asarray(self.p8_level)
+        if not np.all(np.asarray(raw_level, dtype=np.float64) == p8_level):
+            raise ValueError("p8_level values must be integers")
+        p8_dwell = np.asarray(self.p8_high_dwell_time, dtype=np.float64)
+        if p8_dwell.ndim == 0:
+            p8_dwell = np.full(6, float(p8_dwell), dtype=np.float64)
+        if p8_dwell.shape != (6,) or not np.all(np.isfinite(p8_dwell)) or np.any(p8_dwell < 0.0):
+            raise ValueError("p8_high_dwell_time must be a finite nonnegative scalar or shape (6,)")
         object.__setattr__(self, "baseline_dwell_time", dwell.copy())
+        object.__setattr__(self, "p8_level", p8_level.copy())
+        object.__setattr__(self, "p8_high_dwell_time", p8_dwell.copy())
 
     @classmethod
     def create(
@@ -84,6 +99,8 @@ class EmoState:
         dwell_on_time: float = 0.0,
         dwell_off_time: float = 0.0,
         baseline_dwell_time: NDArray[np.float64] | float = 0.0,
+        p8_level: NDArray[np.int64] | list[int] | tuple[int, ...] = (0, 0, 0, 0, 0, 0),
+        p8_high_dwell_time: NDArray[np.float64] | float = 0.0,
         epoch: int = 0,
         sequence: int = 0,
     ) -> "EmoState":
@@ -97,6 +114,8 @@ class EmoState:
             dwell_on_time=float(dwell_on_time),
             dwell_off_time=float(dwell_off_time),
             baseline_dwell_time=baseline_dwell_time,
+            p8_level=p8_level,
+            p8_high_dwell_time=p8_high_dwell_time,
             epoch=int(epoch),
             sequence=int(sequence),
         )
@@ -104,7 +123,7 @@ class EmoState:
 
 @dataclass(frozen=True)
 class AffectSnapshot:
-    """Atomic state digest preserving E, B, relative excursions, escalation, and provenance."""
+    """Atomic state digest preserving E, B, P, P8 persistence, relative excursions, and provenance."""
 
     subject_id: str
     architecture: str
@@ -119,6 +138,8 @@ class AffectSnapshot:
     axis_conflict: tuple[float, ...]
     P: tuple[float, ...]
     mode: int
+    p8_level: tuple[int, ...]
+    p8_high_dwell_time: tuple[float, ...]
     zero_pos_headroom: tuple[bool, ...]
     zero_neg_headroom: tuple[bool, ...]
     effective_impulse: tuple[float, ...]

@@ -123,6 +123,7 @@ def _rhs(
     esc_cfg: EscalationConfig,
     boundary_policy: BoundaryPolicy,
     u_escalation: NDArray[np.float64] | None = None,
+    p8_level: NDArray[np.int64] | None = None,
 ) -> tuple[NDArray[np.float64], NDArray[np.float64], NDArray[np.float64]]:
     E_safe = np.clip(E, 0.0, 1.0)
     B_safe = np.clip(B, 0.0, 1.0)
@@ -136,6 +137,12 @@ def _rhs(
     lam, kap, b_override, beta_eff = compute_modulated_primary_params(
         primary_cfg, B_safe, P_safe, arch, mode, esc_cfg
     )
+    if p8_level is not None:
+        levels = np.asarray(p8_level, dtype=np.int64)
+        if levels.shape != (6,) or np.any(levels < 0) or np.any(levels > 2):
+            raise ValueError("p8_level must be shape (6,) with values in {0, 1, 2}")
+        # Apply persistence only to coordinates without active supporting primary input.
+        lam = lam * np.where(u <= 0.0, np.power(0.5, levels), 1.0)
     dE = primary_derivative(E_safe, B_safe, u, lam, kap, beta_coupling=beta_eff, B_eff_override=b_override)
     dB = compute_baseline_derivative(E_safe, B_safe, permitted_base, base_dwell, base_cfg)
     dP = compute_escalation_derivative(P_safe, exc.R_pos, u_esc, arch, mode, permitted_esc, esc_cfg)
@@ -160,6 +167,7 @@ def integrate_step(
     method: IntegrationMethod,
     diag: IntegrationDiagnostics,
     u_escalation: NDArray[np.float64] | None = None,
+    p8_level: NDArray[np.int64] | None = None,
 ) -> tuple[NDArray[np.float64], NDArray[np.float64], NDArray[np.float64]]:
     """Advance (E, B, P) by dt under constant (u, u_escalation, mode, permissions) over this step."""
     if not np.isfinite(dt) or dt < 0.0:
@@ -226,6 +234,11 @@ def integrate_step(
         lam, kap, b_override, beta_eff = compute_modulated_primary_params(
             primary_cfg, B_mid, P_mid, arch, mode, esc_cfg
         )
+        if p8_level is not None:
+            levels = np.asarray(p8_level, dtype=np.int64)
+            if levels.shape != (6,) or np.any(levels < 0) or np.any(levels > 2):
+                raise ValueError("p8_level must be shape (6,) with values in {0, 1, 2}")
+            lam = lam * np.where(u_arr <= 0.0, np.power(0.5, levels), 1.0)
         if np.any(beta_eff != 0.0):
             # Coupled primary matrix -> fall back cleanly to RK4 and log note once
             fallback_note = "EXACT fell back to RK4 (non-zero beta_eff)"
@@ -234,7 +247,7 @@ def integrate_step(
             return integrate_step(
                 E, B, P, dt, u_arr, arch, mode, esc_permission, base_permission, base_dwell_vec,
                 primary_cfg, base_cfg, esc_cfg, boundary_policy, IntegrationMethod.RK4, diag,
-                u_escalation=u_esc_arr,
+                u_escalation=u_esc_arr, p8_level=p8_level,
             )
         E_next = exact_primary_step(E, B_mid, u_arr, dt, lam, kap, B_eff_override=b_override)
         # Closed-form frozen-coefficient exponential updates for P & B (holding E_mid, R_pos, u_esc_arr fixed).
@@ -251,7 +264,7 @@ def integrate_step(
     elif method == IntegrationMethod.EULER:
         dE, dB, dP = _rhs(
             E, B, P, u_arr, arch, mode, esc_permission, base_permission, base_dwell_vec,
-            primary_cfg, base_cfg, esc_cfg, boundary_policy, u_escalation=u_esc_arr,
+            primary_cfg, base_cfg, esc_cfg, boundary_policy, u_escalation=u_esc_arr, p8_level=p8_level,
         )
         E_next = E + dt * dE
         B_next = B + dt * dB
@@ -260,22 +273,22 @@ def integrate_step(
     elif method == IntegrationMethod.RK4:
         k1E, k1B, k1P = _rhs(
             E, B, P, u_arr, arch, mode, esc_permission, base_permission, base_dwell_vec,
-            primary_cfg, base_cfg, esc_cfg, boundary_policy, u_escalation=u_esc_arr,
+            primary_cfg, base_cfg, esc_cfg, boundary_policy, u_escalation=u_esc_arr, p8_level=p8_level,
         )
         k2E, k2B, k2P = _rhs(
             E + 0.5 * dt * k1E, B + 0.5 * dt * k1B, P + 0.5 * dt * k1P,
             u_arr, arch, mode, esc_permission, base_permission, base_dwell_vec,
-            primary_cfg, base_cfg, esc_cfg, boundary_policy, u_escalation=u_esc_arr,
+            primary_cfg, base_cfg, esc_cfg, boundary_policy, u_escalation=u_esc_arr, p8_level=p8_level,
         )
         k3E, k3B, k3P = _rhs(
             E + 0.5 * dt * k2E, B + 0.5 * dt * k2B, P + 0.5 * dt * k2P,
             u_arr, arch, mode, esc_permission, base_permission, base_dwell_vec,
-            primary_cfg, base_cfg, esc_cfg, boundary_policy, u_escalation=u_esc_arr,
+            primary_cfg, base_cfg, esc_cfg, boundary_policy, u_escalation=u_esc_arr, p8_level=p8_level,
         )
         k4E, k4B, k4P = _rhs(
             E + dt * k3E, B + dt * k3B, P + dt * k3P,
             u_arr, arch, mode, esc_permission, base_permission, base_dwell_vec,
-            primary_cfg, base_cfg, esc_cfg, boundary_policy, u_escalation=u_esc_arr,
+            primary_cfg, base_cfg, esc_cfg, boundary_policy, u_escalation=u_esc_arr, p8_level=p8_level,
         )
         E_next = E + (dt / 6.0) * (k1E + 2.0 * k2E + 2.0 * k3E + k4E)
         B_next = B + (dt / 6.0) * (k1B + 2.0 * k2B + 2.0 * k3B + k4B)
@@ -288,7 +301,7 @@ def integrate_step(
             dE, dB, dP = _rhs(
                 y[:6], y[6:12], y[12:12 + p_dim], u_arr, arch, mode,
                 esc_permission, base_permission, base_dwell_vec,
-                primary_cfg, base_cfg, esc_cfg, boundary_policy, u_escalation=u_esc_arr,
+                primary_cfg, base_cfg, esc_cfg, boundary_policy, u_escalation=u_esc_arr, p8_level=p8_level,
             )
             return np.concatenate([dE, dB, dP])
 

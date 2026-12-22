@@ -57,3 +57,6 @@ __all__ = [
     "primary_derivative",
     "exact_primary_step",
 ]
+
+from .simulation import P8Config
+__all__.append("P8Config")

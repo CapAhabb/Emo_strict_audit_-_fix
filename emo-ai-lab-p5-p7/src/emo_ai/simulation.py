@@ -22,6 +22,30 @@ from .integration import IntegrationDiagnostics, IntegrationMethod, integrate_st
 
 
 @dataclass(frozen=True)
+class P8Config:
+    """Coordinate-local persistence hysteresis; levels slow cooldown only."""
+    enabled: bool = False
+    high_mark: NDArray[np.float64] = field(default_factory=lambda: np.full(6, 0.70))
+    low_mark: NDArray[np.float64] = field(default_factory=lambda: np.full(6, 0.40))
+    high_dwell_time: float = 5.0
+    max_level: int = 2
+
+    def __post_init__(self) -> None:
+        high = np.asarray(self.high_mark, dtype=np.float64).copy()
+        low = np.asarray(self.low_mark, dtype=np.float64).copy()
+        if high.shape != (6,) or low.shape != (6,) or not np.all(np.isfinite(high)) or not np.all(np.isfinite(low)):
+            raise ValueError("P8 high_mark and low_mark must be finite shape (6,) vectors")
+        if np.any(low < 0.0) or np.any(high > 1.0) or np.any(low >= high):
+            raise ValueError("P8 thresholds require 0 <= low_mark < high_mark <= 1")
+        if not np.isfinite(self.high_dwell_time) or self.high_dwell_time <= 0.0:
+            raise ValueError("P8 high_dwell_time must be finite and > 0")
+        if self.max_level != 2:
+            raise ValueError("P8 v1 max_level is fixed at 2")
+        object.__setattr__(self, "high_mark", high)
+        object.__setattr__(self, "low_mark", low)
+
+
+@dataclass(frozen=True)
 class SimulationConfig:
     architecture: ArchitectureType = ArchitectureType.A
     primary: PrimaryConfig = field(default_factory=PrimaryConfig)
@@ -34,6 +58,7 @@ class SimulationConfig:
     seed: int = 0
     subject_id: str = "subject_0"
     require_coordinate_independence: bool = False
+    p8: P8Config = field(default_factory=P8Config)
 
     def __post_init__(self) -> None:
         if self.boundary_policy is None:
@@ -58,6 +83,7 @@ class SimulationResult:
     E_hist: NDArray[np.float64]
     B_hist: NDArray[np.float64]
     P_hist: NDArray[np.float64]
+    p8_level_hist: NDArray[np.int64]
     mode_hist: NDArray[np.int64]
     t_hist: NDArray[np.float64]
     diagnostics: IntegrationDiagnostics
@@ -132,6 +158,8 @@ def _make_snapshot(
         axis_conflict=tuple(float(x) for x in conflict),
         P=tuple(float(x) for x in state.P),
         mode=state.mode,
+        p8_level=tuple(int(x) for x in state.p8_level),
+        p8_high_dwell_time=tuple(float(x) for x in state.p8_high_dwell_time),
         zero_pos_headroom=tuple(bool(x) for x in exc.zero_pos_headroom),
         zero_neg_headroom=tuple(bool(x) for x in exc.zero_neg_headroom),
         effective_impulse=tuple(float(x) for x in u),
@@ -181,6 +209,8 @@ def run_simulation(
         dwell_on_time=initial_state.dwell_on_time,
         dwell_off_time=initial_state.dwell_off_time,
         baseline_dwell_time=initial_state.baseline_dwell_time,
+        p8_level=initial_state.p8_level,
+        p8_high_dwell_time=initial_state.p8_high_dwell_time,
         epoch=initial_state.epoch,
         sequence=0,
     )
@@ -200,6 +230,7 @@ def run_simulation(
     E_list = [state.E.copy()]
     B_list = [state.B.copy()]
     P_list = [state.P.copy()]
+    p8_level_list = [state.p8_level.copy()]
     m_list = [state.mode]
     t_list = [0.0]
 
@@ -235,11 +266,29 @@ def run_simulation(
         dwell_active = perm_base & (disp >= cfg.baseline.min_displacement)
         new_base_dwell = np.where(dwell_active, state.baseline_dwell_time + step_dt, 0.0)
 
+        # P8 discrete hysteresis: high threshold requires continuous dwell; low threshold steps down.
+        p8_level_next = state.p8_level.copy()
+        p8_dwell_next = state.p8_high_dwell_time.copy()
+        if cfg.p8.enabled:
+            for i in range(6):
+                if state.E[i] >= cfg.p8.high_mark[i]:
+                    p8_dwell_next[i] += step_dt
+                    while p8_dwell_next[i] >= cfg.p8.high_dwell_time and p8_level_next[i] < cfg.p8.max_level:
+                        p8_level_next[i] += 1
+                        p8_dwell_next[i] -= cfg.p8.high_dwell_time
+                    if p8_level_next[i] >= cfg.p8.max_level:
+                        p8_dwell_next[i] = 0.0
+                else:
+                    p8_dwell_next[i] = 0.0
+                if state.E[i] < cfg.p8.low_mark[i] and p8_level_next[i] > 0:
+                    p8_level_next[i] -= 1
+                    p8_dwell_next[i] = 0.0
+
         E_next, B_next, P_next = integrate_step(
             state.E, state.B, state.P, step_dt, u_step,
             cfg.architecture, state.mode, perm_esc, perm_base, new_base_dwell,
             cfg.primary, cfg.baseline, cfg.escalation, cfg.boundary_policy,
-            cfg.integration_method, diag, u_escalation=u_esc_step,
+            cfg.integration_method, diag, u_escalation=u_esc_step, p8_level=(state.p8_level if cfg.p8.enabled else None),
         )
 
         new_mode = state.mode
@@ -260,6 +309,8 @@ def run_simulation(
             dwell_on_time=new_dwell_on,
             dwell_off_time=new_dwell_off,
             baseline_dwell_time=new_base_dwell,
+            p8_level=p8_level_next,
+            p8_high_dwell_time=p8_dwell_next,
             epoch=state.epoch + (1 if new_mode != state.mode else 0),
             sequence=state.sequence + 1,
         )
@@ -273,6 +324,7 @@ def run_simulation(
         E_list.append(state.E.copy())
         B_list.append(state.B.copy())
         P_list.append(state.P.copy())
+        p8_level_list.append(state.p8_level.copy())
         m_list.append(state.mode)
         t_list.append(t1)
 
@@ -282,6 +334,7 @@ def run_simulation(
         E_hist=np.vstack(E_list),
         B_hist=np.vstack(B_list),
         P_hist=np.vstack(P_list),
+        p8_level_hist=np.vstack(p8_level_list),
         mode_hist=np.array(m_list, dtype=np.int64),
         t_hist=np.array(t_list, dtype=np.float64),
         diagnostics=diag,
