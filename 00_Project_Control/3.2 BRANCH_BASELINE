@@ -1,0 +1,14 @@
+3.2 BRANCH_BASELINE.md
+Records:
+- Repository name and exact branch name.
+- Branch creation point and parent commit.
+- Current branch HEAD commit.
+- Remote URL and remote-tracking status, when verified.
+- Engine source commit and full engine fingerprint.
+- Relevant tags and bundle identities.
+- Inherited directory structure.
+- Known discrepancies between local bundle, local checkout, and remote
+  repository.
+- Date and method of each verification.
+A local bundle match must not be described as live remote verification.
+Record those as separate evidence statements.
