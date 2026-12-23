@@ -518,82 +518,21 @@ Reports must use four distinct labels:
 Do not report a proposed file, planned test, or expected result as
 completed work.
 
-## 12. Initial document register entries
+## 12. Project Control document register — verified branch inventory
 
-These are proposed register entries. Change their status to `PRESENT`
-only after confirming the exact file exists in the branch; `PRESENT` is
-an inventory observation, not an approval status.
+The following files were present in the branch before the corrective commit. Their paths are being standardized in this commit. Document IDs are stable identifiers; they are not section numbers or filename sequence numbers.
 
-  --------------------------------------------------------------------------------------------------------------------------------------------------
-                  Order Proposed         Proposed location                                                                          Initial status
-                        document                                                                                                    
-  --------------------- ---------------- ------------------------------------------------------------------------------------------ ----------------
-                      1 Project Charter  `00_PROJECT_CONTROL/PROJECT_CHARTER.md`                                                    PROPOSED
+| Document ID | Canonical filename | Title | Revision | Status |
+|---|---|---|---|---|
+| PAC-001 | `00_PROJECT_CONTROL/PROJECT_CONTROL_AND_ARCHITECTURE_SPECIFICATION.md` | Project Control and Architecture Specification | 0.1 | PROPOSED |
+| PC-001 | `00_PROJECT_CONTROL/PROJECT_CHARTER.md` | Project Charter | 0.1 | DRAFT |
+| PC-002 | `00_PROJECT_CONTROL/BRANCH_BASELINE.md` | Branch Baseline | 0.1 | DRAFT |
+| PC-003 | `00_PROJECT_CONTROL/DOCUMENT_CONTROL_STANDARD.md` | Document Control Standard | 0.1 | DRAFT |
+| PC-004 | `00_PROJECT_CONTROL/ARCHITECTURE_DOCUMENT_REGISTER.md` | Architecture Document Register | 0.1 | DRAFT |
+| PC-005 | `00_PROJECT_CONTROL/DEVELOPMENT_AND_AUTHORIZATION_RULES.md` | Development and Authorization Rules | 0.1 | DRAFT |
+| PC-006 | `00_PROJECT_CONTROL/CONTRIBUTOR_HANDOFF.md` | Contributor Handoff | 0.1 | DRAFT |
 
-                      2 Branch Baseline  `00_PROJECT_CONTROL/BRANCH_BASELINE.md`                                                    DRAFT
-
-                      3 Document Control `00_PROJECT_CONTROL/DOCUMENT_CONTROL_STANDARD.md`                                          PROPOSED
-                        Standard                                                                                                    
-
-                      4 Architecture     `00_PROJECT_CONTROL/ARCHITECTURE_DOCUMENT_REGISTER.md`                                     PROPOSED
-                        Document                                                                                                    
-                        Register                                                                                                    
-
-                      5 Development and  `00_PROJECT_CONTROL/DEVELOPMENT_AND_AUTHORIZATION_RULES.md`                                PROPOSED
-                        Authorization                                                                                               
-                        Rules                                                                                                       
-
-                      6 Contributor      `00_PROJECT_CONTROL/CONTRIBUTOR_HANDOFF.md`                                                PROPOSED
-                        Handoff                                                                                                     
-
-                      7 Biological       `01_BIOLOGICAL_RESEARCH/RESEARCH_PLAN.md`                                                  PROPOSED
-                        Research Plan                                                                                               
-
-                      8 Source Register  `01_BIOLOGICAL_RESEARCH/SOURCE_REGISTER.md`                                                PROPOSED
-
-                      9 Brain Atlas and  `01_BIOLOGICAL_RESEARCH/BRAIN_ATLAS_AND_COORDINATE_REFERENCE.md`                           PROPOSED
-                        Coordinate                                                                                                  
-                        Reference                                                                                                   
-
-                     10 Spatial          `02_SPATIAL_ARCHITECTURE/SPATIAL_ARCHITECTURE_OVERVIEW.md`                                 PROPOSED
-                        Architecture                                                                                                
-                        Overview                                                                                                    
-
-                     11 Independent      `02_SPATIAL_ARCHITECTURE/INDEPENDENT_INSTANCE_ARCHITECTURE.md`                             PROPOSED
-                        Instance                                                                                                    
-                        Architecture                                                                                                
-
-                     12 Directive        `02_SPATIAL_ARCHITECTURE/DIRECTIVE_008_1_R1_INSTANCE_ISOLATION_AND_SNAPSHOT_CONTRACT.md`   IN_REVIEW
-                        008.1-R1                                                                                                    
-
-                     13 Six-Coordinate   `03_MATHEMATICAL_CORRESPONDENCE/SIX_COORDINATE_MODEL_REFERENCE.md`                         PROPOSED
-                        Model Reference                                                                                             
-
-                     14 Spatial Mapping  `03_MATHEMATICAL_CORRESPONDENCE/SPATIAL_MAPPING_SPECIFICATION.md`                          PROPOSED
-                        Specification                                                                                               
-
-                     15 Observatory      `04_OBSERVATORY/OBSERVATORY_REQUIREMENTS.md`                                               PROPOSED
-                        Requirements                                                                                                
-
-                     16 Pathway Web View `04_OBSERVATORY/PATHWAY_WEB_VIEW_SPECIFICATION.md`                                         PROPOSED
-                        Specification                                                                                               
-
-                     17 Clear-Glass      `04_OBSERVATORY/CLEAR_GLASS_KINETIC_CHAMBER_SPECIFICATION.md`                              PROPOSED
-                        Kinetic Chamber                                                                                             
-                        Specification                                                                                               
-
-                     18 Experiment       `05_EXPERIMENTS/EXPERIMENT_REGISTER.md`                                                    PROPOSED
-                        Register                                                                                                    
-
-                     19 T5 Evidence      `05_EXPERIMENTS/T5_SNAPSHOT_IMMUTABILITY/`                                                 PLANNED
-                        Package                                                                                                     
-
-                     20 Decision         `06_DECISIONS/DECISION_REGISTER.md`                                                        DRAFT
-                        Register                                                                                                    
-
-                     21 Deliverable      `07_DELIVERABLES/DELIVERABLE_REGISTER.md`                                                  PROPOSED
-                        Register                                                                                                    
-  --------------------------------------------------------------------------------------------------------------------------------------------------
+The register records only files that exist in the branch after this corrective commit. Other architecture documents remain proposed until created and verified. Directory prefixes such as `00_` provide folder ordering only; they are not document identifiers. Section numbers such as `3.1` are local to a document and must never be used as document IDs or filename prefixes.
 
 ## 13. Immediate next actions
 
