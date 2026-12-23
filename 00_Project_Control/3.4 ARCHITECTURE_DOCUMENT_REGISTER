@@ -1,0 +1,34 @@
+3.4 ARCHITECTURE_DOCUMENT_REGISTER.md
+The authoritative index of all project documents.
+
+Every document entry must include:
+  Field                               Requirement
+  Document ID                         Unique stable identifier
+
+  Canonical filename                  Exact repository-relative path
+
+  Title                               Full document title
+
+  Revision                            Explicit revision, such as 0.1,
+R1, or 1.0
+
+  Status                              Controlled status from §4
+
+  Authority level                     Owner decision, governing
+directive, subordinate
+specification, evidence, or working
+material
+
+  Owner                               Person responsible for approval
+
+  Source/dependencies                 Documents, commits, or evidence on
+which it depends
+
+  Supersedes                          Prior document, if any
+
+  Fingerprint                         SHA-256 for approved immutable
+revisions
+Notes                               Open issues, holds, or verification
+limitations
+The register must not claim a document exists until its file is present
+and verified in the branch.
